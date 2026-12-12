@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="投研看板">
+  <title>股票投研 · 手机看板入口</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --ink: #111827;
+      --muted: #6b7280;
+      --line: rgba(17, 24, 39, 0.08);
+      --accent: #2563eb;
+      --badge-bg: rgba(37, 99, 235, 0.10);
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b0c10;
+        --card: #16181d;
+        --ink: #f3f4f6;
+        --muted: #9ca3af;
+        --line: rgba(255, 255, 255, 0.10);
+        --accent: #60a5fa;
+        --badge-bg: rgba(96, 165, 250, 0.15);
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wrap {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 24px 0 36px;
+    }
+    header {
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+    .card {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .card:active {
+      transform: scale(0.985);
+      border-color: var(--accent);
+    }
+    .card-disabled {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--badge-bg);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .arrow {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      font-weight: 650;
+    }
+    .desc {
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    footer {
+      margin-top: 22px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>股票投研 · 移动看板</h1>
+      <p class="sub">最近发布：2026-12-12 21:06</p>
+    </header>
+    <main class="grid">
+      <a class="card" href="./stock.html">
+        <div class="card-top">
+          <span class="badge">行情 · 总览 1-5 + 提醒</span>
+          <span class="arrow">打开 →</span>
+        </div>
+        <h2>股票指标看板（手机精简版）</h2>
+        <p class="desc">保留 1-5 核心总览与今日趋势提醒：数据新鲜度、大盘概览、自选股汇总、市场/自选趋势</p>
+        <div class="meta">
+          <span>更新：2026-12-12 21:05</span>
+          <span>大小：813.0 KB</span>
+        </div>
+      </a>
+      <a class="card" href="./health.html">
+        <div class="card-top">
+          <span class="badge">财报 · 基本面</span>
+          <span class="arrow">打开 →</span>
+        </div>
+        <h2>企业体检看板</h2>
+        <p class="desc">财报核心指标、扣非净利润 TTM、现金流质量与八项勾稽体检</p>
+        <div class="meta">
+          <span>更新：2026-12-12 21:06</span>
+          <span>大小：575.8 KB</span>
+        </div>
+      </a>
+    </main>
+    <footer>
+      手机精简版已精简为总览 1-5 与今日趋势提醒（无 ETF 与个股长图）；可将本页“添加到主屏幕”像 App 一样打开。
+    </footer>
+  </div>
+</body>
+</html>
