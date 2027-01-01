@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="投研看板">
+<title>股市行情 · 移动看板</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f2f4f8;--card:#ffffff;--card2:#f8fafc;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;
+  --accent:#2563eb;--accent-bg:rgba(37,99,235,.10);
+  --up:#dc2626;--up-bg:#fef2f2;--dn:#16a34a;--dn-bg:#f0fdf4;
+  --bull:#0f766e;--bull-bg:#f0fdfa;--bull-bd:#5eead4;
+  --red:#b91c1c;--red-bg:#fef2f2;--red-bd:#fca5a5;
+  --amber:#b45309;--amber-bg:#fffbeb;--amber-bd:#fcd34d;
+  --blue:#1d4ed8;--blue-bg:#eff6ff;--blue-bd:#93c5fd;
+  --shadow:0 1px 4px rgba(15,23,42,.06);
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0b0f17;--card:#141b26;--card2:#1a2332;--ink:#f1f5f9;--muted:#94a3b8;--line:#263244;
+    --accent:#60a5fa;--accent-bg:rgba(96,165,250,.16);
+    --up:#f87171;--up-bg:rgba(248,113,113,.14);--dn:#4ade80;--dn-bg:rgba(74,222,128,.14);
+    --bull:#2dd4bf;--bull-bg:rgba(45,212,191,.13);--bull-bd:rgba(45,212,191,.35);
+    --red:#fca5a5;--red-bg:rgba(248,113,113,.14);--red-bd:rgba(248,113,113,.35);
+    --amber:#fcd34d;--amber-bg:rgba(251,191,36,.14);--amber-bd:rgba(251,191,36,.35);
+    --blue:#93c5fd;--blue-bg:rgba(96,165,250,.14);--blue-bd:rgba(96,165,250,.35);
+    --shadow:0 2px 8px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.45;overflow-x:hidden;max-width:100vw}
+body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+.num{font-variant-numeric:tabular-nums}
+.up{color:var(--up)!important}.dn{color:var(--dn)!important}.muted{color:var(--muted)!important}
+
+/* 顶部 App 标题栏 */
+.topbar{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--card) 92%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.topbar-in{max-width:680px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.topbar h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.topbar-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.priv-pill{font-size:11px;padding:3px 8px;border-radius:99px;background:var(--card2);
+  color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+
+.page-wrap{max-width:680px;margin:0 auto;padding:12px 12px 16px}
+
+/* 卡片 */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:13px 14px;margin-bottom:11px;box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.card-h h2{margin:0;font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
+.card-h small{font-size:11.5px;color:var(--muted);font-weight:500}
+
+/* 分段切换控件 */
+.seg-wrap{position:sticky;top:calc(54px + env(safe-area-inset-top));z-index:50;
+  background:var(--bg);padding:4px 0 10px;margin:0 -2px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--card2);
+  border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg-btn{appearance:none;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:600;
+  padding:8px 4px;border-radius:9px;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap}
+.seg-btn.on{background:var(--card);color:var(--accent);box-shadow:0 1px 4px rgba(15,23,42,.10)}
+
+/* 搜索框与横向滚动筛选胶囊 */
+.search-row{display:flex;gap:8px;margin-bottom:8px}
+.search-in{flex:1;min-width:0;appearance:none;border:1px solid var(--line);border-radius:10px;
+  background:var(--card);color:var(--ink);padding:9px 12px;font-size:14px;outline:none}
+.search-in:focus{border-color:var(--accent)}
+.sort-sel{appearance:none;border:1px solid var(--line);border-radius:10px;background:var(--card);
+  color:var(--ink);padding:8px 10px;font-size:12.5px;font-weight:600;max-width:128px}
+.pills{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;margin-bottom:6px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:0 0 auto;appearance:none;border:1px solid var(--line);background:var(--card);color:var(--muted);
+  border-radius:99px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.pill.bull.on{background:#0f766e;border-color:#0f766e}
+.pill.red.on{background:#dc2626;border-color:#dc2626}
+.pill.amber.on{background:#d97706;border-color:#d97706}
+
+/* 徽章与节气胶囊 */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:99px;
+  font-size:11px;font-weight:700;white-space:nowrap;line-height:1.4}
+.b-bull{background:var(--bull-bg);color:var(--bull);border:1px solid var(--bull-bd)}
+.b-red{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd)}
+.b-amber{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-bd)}
+.b-blue{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bd)}
+.b-muted{background:var(--card2);color:var(--muted);border:1px solid var(--line);font-weight:600}
+.jq-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:7px;
+  font-size:11.5px;font-weight:700;white-space:nowrap}
+
+/* 2列/3列竖屏指标宫格 */
+.kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kpi-grid.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpi{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.kpi-l{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-v{font-size:15px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-s{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 手风琴展开卡片列表 */
+.acc-list{display:flex;flex-direction:column;gap:9px}
+.acc-item{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  overflow:hidden;box-shadow:var(--shadow)}
+.acc-item.is-bull{border-color:var(--bull-bd);box-shadow:0 0 0 1px var(--bull-bd)}
+.acc-item.is-bad{border-color:var(--red-bd)}
+.acc-head{width:100%;appearance:none;border:0;background:transparent;color:inherit;text-align:left;
+  padding:12px 13px;cursor:pointer;display:block}
+.acc-r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.acc-name{font-size:15px;font-weight:700;display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
+.acc-code{font-size:11.5px;color:var(--muted);font-weight:500}
+.acc-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.acc-chg{font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.acc-r2{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;
+  font-size:12px;color:var(--muted);flex-wrap:wrap}
+.acc-chev{font-size:11px;color:var(--muted);transition:transform .18s}
+.acc-item.open .acc-chev{transform:rotate(180deg)}
+.acc-body{display:none;padding:0 13px 13px;border-top:1px dashed var(--line)}
+.acc-item.open .acc-body{display:block;padding-top:11px}
+
+/* 细分块标题 */
+.sec-lbl{font-size:11.5px;font-weight:700;color:var(--muted);margin:10px 0 6px;
+  display:flex;align-items:center;justify-content:space-between}
+.sec-lbl:first-child{margin-top:0}
+
+/* 进度条与堆叠条 */
+.bar-track{height:8px;border-radius:99px;background:var(--line);overflow:hidden;display:flex;margin-top:5px}
+.bar-fill{height:100%}
+.legend-row{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11.5px;color:var(--muted);margin-top:6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:0}
+
+/* 告警列表 */
+.flag-list{display:flex;flex-direction:column;gap:6px}
+.flag-row{padding:8px 10px;border-radius:9px;font-size:12px;line-height:1.5;border:1px solid var(--line)}
+.flag-row.red{background:var(--red-bg);border-color:var(--red-bd);color:var(--red)}
+.flag-row.amber{background:var(--amber-bg);border-color:var(--amber-bd);color:var(--amber)}
+.flag-row.blue{background:var(--blue-bg);border-color:var(--blue-bd);color:var(--blue)}
+.flag-row b{display:inline-block;margin-right:4px}
+
+/* 提醒条 */
+.alert-box{border-radius:12px;padding:11px 12px;border:1px solid var(--line);background:var(--card2);margin-bottom:10px}
+.alert-box.is-bull{background:var(--bull-bg);border-color:var(--bull-bd)}
+.alert-box.is-bad{background:var(--red-bg);border-color:var(--red-bd)}
+.alert-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  padding-bottom:7px;margin-bottom:7px;border-bottom:1px dashed var(--line)}
+.alert-chips{display:flex;flex-wrap:wrap;gap:6px}
+.achip{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:99px;
+  font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.achip.bull{background:var(--bull-bg);border-color:var(--bull-bd);color:var(--bull)}
+.achip.bad{background:var(--red-bg);border-color:var(--red-bd);color:var(--red)}
+
+/* SVG 图表容器 */
+.svg-card{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.svg-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12px}
+.svg-wrap svg{display:block;width:100%;height:auto}
+.mini-tabs{display:inline-flex;gap:4px}
+.mini-tab{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:7px;
+  padding:3px 8px;font-size:11.5px;font-weight:600;cursor:pointer}
+.mini-tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* 底部固定 App 导航栏 */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:80;
+  background:color-mix(in srgb,var(--card) 95%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-top:1px solid var(--line);padding:5px 8px calc(6px + env(safe-area-inset-bottom))}
+.bnav-in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.bnav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  text-decoration:none;color:var(--muted);font-size:11px;font-weight:600;padding:4px 0;border-radius:10px}
+.bnav a .ic{font-size:18px;line-height:1.1}
+.bnav a.on{color:var(--accent);background:var(--accent-bg)}
+
+.empty-box{text-align:center;padding:28px 12px;color:var(--muted);font-size:13px}
+.count-bar{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin:2px 2px 8px}
+.disclaimer{font-size:11px;color:var(--muted);text-align:center;line-height:1.6;margin-top:14px;padding:0 6px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div>
+      <h1>股市行情与趋势</h1>
+      <div class="topbar-sub">数据 2026-12-31 · 更新 2027-01-01 15:50</div>
+    </div>
+    <span class="priv-pill">公开脱敏版</span>
+  </div>
+</header>
+<main class="page-wrap">
+
+<div id="weather-card"></div>
+<div class="seg-wrap">
+  <div class="seg" role="tablist">
+    <button type="button" class="seg-btn on" data-tab="alerts">今日提醒</button>
+    <button type="button" class="seg-btn" data-tab="indices">指数(10)</button>
+    <button type="button" class="seg-btn" data-tab="stocks">自选股</button>
+    <button type="button" class="seg-btn" data-tab="sector">行业/ETF</button>
+  </div>
+</div>
+<div id="tab-alerts"></div>
+<div id="tab-indices" hidden></div>
+<div id="tab-stocks" hidden></div>
+<div id="tab-sector" hidden></div>
+
+<p class="disclaimer">公开市场数据与模型客观展示，不含个人账户与资金数据，不构成任何投资建议。</p>
+</main>
+<nav class="bnav" aria-label="主导航"><div class="bnav-in"><a href="./index.html" class=""><span class="ic">🏠</span><span>首页</span></a><a href="./stock.html" class="on"><span class="ic">📈</span><span>股市</span></a><a href="./bond.html" class=""><span class="ic">🛡️</span><span>债市</span></a><a href="./health.html" class=""><span class="ic">🩺</span><span>体检</span></a></div></nav>
+<script>
+const DATA = {"mdate":"2026-12-31","weather":{"code":"red","lbl":"🔴 逆风 · 年季双破","cap":"0%（停开新仓）","tip":"年线与季线双破主跌风险区：管住手停开常规新仓，老仓按纪律自然离场。","close":3985.8,"ma250":4538.08,"d250":-0.121699,"d60":-0.012846,"temp":-26.72,"jq":"小寒","vol_state":"大盘缩量","vol_pct":0.108,"hot_n":13,"hot_tot":56,"hot_pct":0.2321,"hot_lbl":"正常/偏冷（<40%）"},"alerts":{"indices":[{"code":"000016","name":"上证50","kind":"bull","txt":"小寒→平后 · 今日MA10企稳"},{"code":"000688","name":"科创50","kind":"plain","txt":"大寒→小寒"},{"code":"H30590","name":"机器人","kind":"plain","txt":"平→温"},{"code":"931152","name":"创新药","kind":"plain","txt":"小寒→平"}],"stocks":[{"code":"601899","name":"紫金矿业","kind":"bull","txt":"小寒→平 · 双线企稳"},{"code":"000338","name":"潍柴动力","kind":"bull","txt":"小寒 · 今日双线企稳"},{"code":"002594","name":"比亚迪","kind":"bull","txt":"平→温 · 双线企稳"},{"code":"002028","name":"思源电气","kind":"bull","txt":"小寒 · 今日双线企稳"},{"code":"000333","name":"美的集团","kind":"bad","txt":"大暑→小暑 · 破MA10"},{"code":"600919","name":"江苏银行","kind":"plain","txt":"小暑→温"},{"code":"603893","name":"瑞芯微","kind":"plain","txt":"平→温"},{"code":"603019","name":"中科曙光","kind":"plain","txt":"平→温"},{"code":"000938","name":"紫光股份","kind":"plain","txt":"小寒→温"},{"code":"002475","name":"立讯精密","kind":"plain","txt":"小寒→平"},{"code":"002241","name":"歌尔股份","kind":"plain","txt":"小寒→平"},{"code":"603993","name":"洛阳钼业","kind":"plain","txt":"大寒→平"},{"code":"688235","name":"百济神州","kind":"plain","txt":"平→温"},{"code":"600031","name":"三一重工","kind":"plain","txt":"温→小暑"},{"code":"601689","name":"拓普集团","kind":"plain","txt":"平→温"}]},"indices":[{"code":"000016","name":"上证50","full":"上证50","date":"2026-12-31","close":2817.38,"chg":0.008014,"ts":-13.17,"tstate":"震荡","temp":1.0,"jq":"平","ma250":2912.847,"d250":-0.032774,"ma60":2782.376,"d60":0.012581,"vp":0.384,"vr":0.364,"ak":"bull","at":"小寒→平后 · 今日MA10企稳"},{"code":"000300","name":"沪深300","full":"沪深300","date":"2026-12-31","close":3985.8,"chg":0.00893,"ts":-36.94,"tstate":"下降","temp":-26.72,"jq":"小寒","ma250":4538.081,"d250":-0.121699,"ma60":4037.6682,"d60":-0.012846,"vp":0.3,"vr":0.464,"ak":"","at":""},{"code":"000510","name":"中证A500","full":"中证A500","date":"2026-12-31","close":4788.61,"chg":0.012826,"ts":-36.84,"tstate":"下降","temp":-29.01,"jq":"小寒","ma250":5613.076,"d250":-0.146883,"ma60":4870.5898,"d60":-0.016832,"vp":0.264,"vr":0.356,"ak":"","at":""},{"code":"000905","name":"中证500","full":"中证500","date":"2026-12-31","close":6444.33,"chg":0.021064,"ts":-33.65,"tstate":"下降","temp":-28.54,"jq":"小寒","ma250":7721.0984,"d250":-0.165361,"ma60":6515.2433,"d60":-0.010884,"vp":0.256,"vr":0.348,"ak":"","at":""},{"code":"000852","name":"中证1000","full":"中证1000","date":"2026-12-31","close":6007.67,"chg":0.021819,"ts":-60.74,"tstate":"强下降","temp":-50.92,"jq":"大寒","ma250":7608.6275,"d250":-0.210413,"ma60":6289.0853,"d60":-0.044747,"vp":0.152,"vr":0.396,"ak":"","at":""},{"code":"399006","name":"创业板指","full":"创业板指","date":"2026-12-31","close":2227.2,"chg":0.014513,"ts":-75.95,"tstate":"强下降","temp":-64.63,"jq":"大寒","ma250":3279.2983,"d250":-0.32083,"ma60":2450.3943,"d60":-0.091085,"vp":0.096,"vr":0.276,"ak":"","at":""},{"code":"000688","name":"科创50","full":"科创50","date":"2026-12-31","close":1238.45,"chg":0.016865,"ts":-36.93,"tstate":"下降","temp":-45.76,"jq":"小寒","ma250":1528.3171,"d250":-0.189664,"ma60":1298.9395,"d60":-0.046568,"vp":0.26,"vr":0.08,"ak":"plain","at":"大寒→小寒"},{"code":"H30269","name":"红利低波","full":"中证红利低波动","date":"2026-12-31","close":11481.98,"chg":-0.010521,"ts":39.55,"tstate":"上升","temp":35.12,"jq":"小暑","ma250":11112.4435,"d250":0.033254,"ma60":11323.5522,"d60":0.013991,"vp":0.568,"vr":0.336,"ak":"","at":""},{"code":"H30590","name":"机器人","full":"中证机器人","date":"2026-12-31","close":1686.41,"chg":0.039832,"ts":8.55,"tstate":"震荡","temp":21.66,"jq":"温","ma250":1853.412,"d250":-0.090105,"ma60":1596.7052,"d60":0.056181,"vp":0.684,"vr":0.536,"ak":"plain","at":"平→温"},{"code":"931152","name":"创新药","full":"中证创新药产业","date":"2026-12-31","close":1757.23,"chg":0.022585,"ts":-28.08,"tstate":"下降","temp":-16.26,"jq":"平","ma250":1860.5102,"d250":-0.055512,"ma60":1788.0768,"d60":-0.017251,"vp":0.1,"vr":0.232,"ak":"plain","at":"小寒→平"}],"stocks":[{"code":"600919","name":"江苏银行","ind":"银行","sub":"城商行","tags":["高股息红利"],"date":"2026-12-31","close":13.51,"chg":-0.023138,"r5":0.008962,"r20":-0.004422,"ts":42.35,"tstate":"上升","temp":8.98,"jq":"温","combo":"双线向上","m10d":0.002672,"e20d":0.0003,"m60d":0.029935,"atr":0.019713,"vol":0.185429,"vtier":"低波","vp_d":"放量跌","vp_5":"5日平量","vp_20":"平衡","kf_pe":6.724,"pe_p":0.9703,"pb":0.881,"pb_p":0.967,"rs_b":0.013837,"rs_i":-0.026802,"bname":"中证银行","bts":56.37,"rtags":[["MACD死叉","bear"]],"ak":"plain","at":"小暑→温"},{"code":"002142","name":"宁波银行","ind":"银行","sub":"城商行","tags":["高股息红利"],"date":"2026-12-31","close":36.0,"chg":-0.013699,"r5":0.011236,"r20":0.038661,"ts":39.16,"tstate":"上升","temp":38.35,"jq":"小暑","combo":"双线延续","m10d":0.01626,"e20d":0.017062,"m60d":0.035445,"atr":0.022571,"vol":0.238944,"vtier":"低波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":7.393,"pe_p":0.6997,"pb":0.97,"pb_p":0.6394,"rs_b":0.05692,"rs_i":0.016281,"bname":"中证银行","bts":56.37,"rtags":[["均线多头","bull"],["强于大盘","bull"]],"ak":"","at":""},{"code":"600926","name":"杭州银行","ind":"银行","sub":"城商行","tags":["高股息红利"],"date":"2026-12-31","close":18.18,"chg":-0.011957,"r5":-0.004381,"r20":0.035308,"ts":56.74,"tstate":"强上升","temp":41.93,"jq":"小暑","combo":"双线延续","m10d":0.005865,"e20d":0.011363,"m60d":0.040085,"atr":0.017862,"vol":0.191028,"vtier":"低波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":6.429,"pe_p":0.7368,"pb":0.915,"pb_p":0.7376,"rs_b":0.053566,"rs_i":0.012927,"bname":"中证银行","bts":56.37,"rtags":[["均线多头","bull"],["强于大盘","bull"]],"ak":"","at":""},{"code":"601398","name":"工商银行","ind":"银行","sub":"国有大行","tags":["高股息红利","央国企"],"date":"2026-12-31","close":8.9,"chg":-0.015487,"r5":0.007928,"r20":-0.019824,"ts":36.04,"tstate":"上升","temp":8.57,"jq":"温","combo":"双线向上","m10d":0.006218,"e20d":0.002469,"m60d":0.015325,"atr":0.021252,"vol":0.200196,"vtier":"低波","vp_d":"放量跌","vp_5":"5日平量","vp_20":"平衡","kf_pe":8.513,"pe_p":0.995,"pb":0.815,"pb_p":0.995,"rs_b":-0.001565,"rs_i":-0.042204,"bname":"中证银行","bts":56.37,"rtags":[["MACD金叉","bull"],["布林收口","warn"]],"ak":"","at":""},{"code":"601939","name":"建设银行","ind":"银行","sub":"国有大行","tags":["高股息红利","央国企"],"date":"2026-12-31","close":11.66,"chg":-0.015203,"r5":0.005172,"r20":-0.020991,"ts":26.42,"tstate":"上升","temp":-3.72,"jq":"平","combo":"MA10向上","m10d":0.000772,"e20d":-0.005452,"m60d":-0.005586,"atr":0.021932,"vol":0.214828,"vtier":"低波","vp_d":"放量跌","vp_5":"5日平量","vp_20":"20日放量派发","kf_pe":8.596,"pe_p":0.9612,"pb":0.83,"pb_p":0.9686,"rs_b":-0.002732,"rs_i":-0.043371,"bname":"中证银行","bts":56.37,"rtags":[["MACD金叉","bull"],["布林收口","warn"],["中位放量派发","warn"],["中位放量派发","warn"]],"ak":"","at":""},{"code":"601288","name":"农业银行","ind":"银行","sub":"国有大行","tags":["高股息红利","央国企"],"date":"2026-12-31","close":7.72,"chg":-0.021546,"r5":0.025232,"r20":0.011796,"ts":57.47,"tstate":"强上升","temp":41.82,"jq":"小暑","combo":"双线延续","m10d":0.01847,"e20d":0.01835,"m60d":0.033006,"atr":0.02354,"vol":0.234654,"vtier":"低波","vp_d":"放量跌","vp_5":"5日平量","vp_20":"平衡","kf_pe":9.265,"pe_p":0.9637,"pb":0.986,"pb_p":0.9653,"rs_b":0.030054,"rs_i":-0.010585,"bname":"中证银行","bts":56.37,"rtags":[["均线多头","bull"]],"ak":"","at":""},{"code":"600036","name":"招商银行","ind":"银行","sub":"股份行","tags":["高股息红利"],"date":"2026-12-31","close":44.85,"chg":-0.009715,"r5":0.023973,"r20":0.066587,"ts":57.27,"tstate":"强上升","temp":61.56,"jq":"大暑","combo":"大暑·慎新开","m10d":0.021291,"e20d":0.029944,"m60d":0.045877,"atr":0.015524,"vol":0.17037,"vtier":"低波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":7.409,"pe_p":0.816,"pb":0.957,"pb_p":0.4728,"rs_b":0.084846,"rs_i":0.044207,"bname":"中证银行","bts":56.37,"rtags":[["均线多头","bull"],["上涨九转·完美","warn"],["强于大盘","bull"],["大暑·波动风险","warn"]],"ak":"","at":""},{"code":"603986","name":"兆易创新","ind":"芯片半导体","sub":"存储","tags":["AI算力链","国产替代"],"date":"2026-12-31","close":194.82,"chg":0.009325,"r5":-0.056562,"r20":-0.19135,"ts":-72.56,"tstate":"强下降","temp":-66.3,"jq":"大寒","combo":"慢趋势走弱","m10d":-0.054093,"e20d":-0.081627,"m60d":-0.194248,"atr":0.052523,"vol":0.753321,"vtier":"高波","vp_d":"缩量横盘","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":13.908,"pe_p":0.0018,"pb":1.785,"pb_p":0.0017,"rs_b":-0.173091,"rs_i":-0.05788,"bname":"国证芯片","bts":-46.8,"rtags":[["均线空头","bear"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"600584","name":"长电科技","ind":"芯片半导体","sub":"高端封测","tags":["AI算力链","国产替代"],"date":"2026-12-31","close":50.34,"chg":0.01697,"r5":-0.005924,"r20":-0.173399,"ts":-44.43,"tstate":"下降","temp":-48.67,"jq":"大寒","combo":"慢趋势走弱","m10d":-0.009426,"e20d":-0.038451,"m60d":-0.072541,"atr":0.047981,"vol":0.695232,"vtier":"高波","vp_d":"缩量横盘","vp_5":"5日平量","vp_20":"平衡","kf_pe":41.962,"pe_p":0.6337,"pb":3.05,"pb_p":0.868,"rs_b":-0.15514,"rs_i":-0.039929,"bname":"国证芯片","bts":-46.8,"rtags":[["绿柱连缩","warn"],["均线空头","bear"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"301308","name":"江波龙","ind":"芯片半导体","sub":"存储","tags":["AI算力链","国产替代"],"date":"2026-12-31","close":168.02,"chg":0.012169,"r5":-0.049768,"r20":-0.229407,"ts":-79.74,"tstate":"强下降","temp":-73.1,"jq":"大寒","combo":"慢趋势走弱","m10d":-0.050015,"e20d":-0.092834,"m60d":-0.203282,"atr":0.054338,"vol":0.794251,"vtier":"高波","vp_d":"缩量横盘","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":5.142,"pe_p":0.0036,"pb":2.477,"pb_p":0.0019,"rs_b":-0.211149,"rs_i":-0.095938,"bname":"国证芯片","bts":-46.8,"rtags":[["绿柱连缩","warn"],["均线空头","bear"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"002156","name":"通富微电","ind":"芯片半导体","sub":"高端封测","tags":["AI算力链","国产替代"],"date":"2026-12-31","close":37.96,"chg":0.004499,"r5":-0.032373,"r20":-0.158688,"ts":-66.59,"tstate":"强下降","temp":-64.36,"jq":"大寒","combo":"慢趋势走弱","m10d":-0.031904,"e20d":-0.059093,"m60d":-0.128928,"atr":0.049997,"vol":0.701691,"vtier":"高波","vp_d":"缩量横盘","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":42.002,"pe_p":0.0066,"pb":2.712,"pb_p":0.6048,"rs_b":-0.140429,"rs_i":-0.025218,"bname":"国证芯片","bts":-46.8,"rtags":[["绿柱连缩","warn"],["均线空头","bear"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"603893","name":"瑞芯微","ind":"芯片半导体","sub":"端侧AIoT芯片","tags":["端侧AI","国产替代"],"date":"2026-12-31","close":220.95,"chg":0.041971,"r5":-0.067328,"r20":0.004318,"ts":27.95,"tstate":"上升","temp":18.32,"jq":"温","combo":"双线破位(V4减)","m10d":-0.018811,"e20d":-0.00239,"m60d":0.051173,"atr":0.064896,"vol":0.629492,"vtier":"高波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":92.723,"pe_p":0.1264,"pb":17.106,"pb_p":0.7838,"rs_b":0.022577,"rs_i":0.137788,"bname":"国证芯片","bts":-46.8,"rtags":[["布林收口","warn"]],"ak":"plain","at":"平→温"},{"code":"300458","name":"全志科技","ind":"芯片半导体","sub":"端侧AIoT芯片","tags":["端侧AI","国产替代"],"date":"2026-12-31","close":25.72,"chg":0.035427,"r5":-0.081429,"r20":-0.056147,"ts":-34.96,"tstate":"下降","temp":-32.95,"jq":"小寒","combo":"慢趋势走弱","m10d":-0.037497,"e20d":-0.030127,"m60d":-0.048206,"atr":0.056384,"vol":0.608964,"vtier":"高波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":110.546,"pe_p":0.1888,"pb":6.967,"pb_p":0.538,"rs_b":-0.037888,"rs_i":0.077323,"bname":"国证芯片","bts":-46.8,"rtags":[["MACD死叉","bear"],["布林收口","warn"]],"ak":"","at":""},{"code":"002463","name":"沪电股份","ind":"光模块与PCB","sub":"AI PCB","tags":["AI算力链"],"date":"2026-12-31","close":67.68,"chg":0.000148,"r5":-0.013267,"r20":-0.259843,"ts":-76.43,"tstate":"强下降","temp":-72.98,"jq":"大寒","combo":"慢趋势走弱","m10d":-0.046613,"e20d":-0.09277,"m60d":-0.223268,"atr":0.066843,"vol":0.725336,"vtier":"高波","vp_d":"缩量横盘","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":19.963,"pe_p":0.0503,"pb":6.377,"pb_p":0.5908,"rs_b":-0.241584,"rs_i":-0.098406,"bname":"申万电子","bts":-66.58,"rtags":[["绿柱连缩","warn"],["均线空头","bear"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"300308","name":"中际旭创","ind":"光模块与PCB","sub":"光模块/光器件","tags":["AI算力链"],"date":"2026-12-31","close":364.79,"chg":-0.009396,"r5":-0.033925,"r20":-0.246504,"ts":-73.93,"tstate":"强下降","temp":-70.36,"jq":"大寒","combo":"慢趋势走弱","m10d":-0.064296,"e20d":-0.103359,"m60d":-0.261417,"atr":0.076977,"vol":0.777559,"vtier":"高波","vp_d":"平量","vp_5":"5日缩量横盘","vp_20":"20日放量派发","kf_pe":16.616,"pe_p":0.0107,"pb":4.532,"pb_p":0.2715,"rs_b":-0.228245,"rs_i":-0.091402,"bname":"国证算力","bts":-75.71,"rtags":[["绿柱连缩","warn"],["均线空头","bear"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"300502","name":"新易盛","ind":"光模块与PCB","sub":"光模块/光器件","tags":["AI算力链"],"date":"2026-12-31","close":153.7,"chg":-0.011003,"r5":-0.050062,"r20":-0.282245,"ts":-71.58,"tstate":"强下降","temp":-70.35,"jq":"大寒","combo":"慢趋势走弱","m10d":-0.083138,"e20d":-0.125534,"m60d":-0.27479,"atr":0.084436,"vol":0.850429,"vtier":"高波","vp_d":"平量","vp_5":"5日缩量横盘","vp_20":"20日放量派发","kf_pe":14.942,"pe_p":0.0751,"pb":7.668,"pb_p":0.4051,"rs_b":-0.263986,"rs_i":-0.127143,"bname":"国证算力","bts":-75.71,"rtags":[["均线空头","bear"],["J值<0","warn"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"300394","name":"天孚通信","ind":"光模块与PCB","sub":"光模块/光器件","tags":["AI算力链"],"date":"2026-12-31","close":126.57,"chg":-0.012715,"r5":-0.024133,"r20":-0.20125,"ts":-61.21,"tstate":"强下降","temp":-56.43,"jq":"大寒","combo":"慢趋势走弱","m10d":-0.056898,"e20d":-0.071328,"m60d":-0.173794,"atr":0.084022,"vol":0.927072,"vtier":"高波","vp_d":"缩量横盘","vp_5":"5日缩量横盘","vp_20":"20日放量派发","kf_pe":52.843,"pe_p":0.4521,"pb":20.96,"pb_p":0.7401,"rs_b":-0.182991,"rs_i":-0.046147,"bname":"国证算力","bts":-75.71,"rtags":[["均线空头","bear"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"601138","name":"工业富联","ind":"服务器与精密制造","sub":"AI整机/精密制造","tags":["AI算力链","出海全球化"],"date":"2026-12-31","close":35.58,"chg":0.011083,"r5":-0.029195,"r20":-0.18544,"ts":-74.09,"tstate":"强下降","temp":-65.09,"jq":"大寒","combo":"慢趋势走弱","m10d":-0.024002,"e20d":-0.049641,"m60d":-0.153586,"atr":0.046974,"vol":0.579155,"vtier":"高波","vp_d":"缩量横盘","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":13.583,"pe_p":0.2706,"pb":3.705,"pb_p":0.6782,"rs_b":-0.167181,"rs_i":-0.024003,"bname":"申万电子","bts":-66.58,"rtags":[["绿柱连缩","warn"],["均线空头","bear"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"603019","name":"中科曙光","ind":"服务器与精密制造","sub":"国产算力/ICT","tags":["AI算力链","国产替代","央国企"],"date":"2026-12-31","close":82.52,"chg":0.027646,"r5":0.055108,"r20":0.003893,"ts":0.41,"tstate":"震荡","temp":13.02,"jq":"温","combo":"初站MA10","m10d":0.041498,"e20d":0.033858,"m60d":0.062033,"atr":0.033778,"vol":0.473242,"vtier":"高波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":45.827,"pe_p":0.486,"pb":5.069,"pb_p":0.7129,"rs_b":0.022152,"rs_i":0.158995,"bname":"国证算力","bts":-75.71,"rtags":[["绿柱连缩","warn"],["J值>100","warn"]],"ak":"plain","at":"平→温"},{"code":"000938","name":"紫光股份","ind":"服务器与精密制造","sub":"国产算力/ICT","tags":["AI算力链","国产替代"],"date":"2026-12-31","close":27.9,"chg":0.100158,"r5":0.196911,"r20":0.058422,"ts":-21.02,"tstate":"下降","temp":14.95,"jq":"温","combo":"双线向上","m10d":0.15418,"e20d":0.13306,"m60d":0.123332,"atr":0.044813,"vol":0.597434,"vtier":"高波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":30.328,"pe_p":0.2541,"pb":4.316,"pb_p":0.5957,"rs_b":0.076681,"rs_i":0.213524,"bname":"国证算力","bts":-75.71,"rtags":[["MACD金叉","bull"],["突破上轨","warn"],["J值>100","warn"],["强于大盘","bull"]],"ak":"plain","at":"小寒→温"},{"code":"002475","name":"立讯精密","ind":"服务器与精密制造","sub":"AI整机/精密制造","tags":["出海全球化"],"date":"2026-12-31","close":48.94,"chg":0.051569,"r5":0.008448,"r20":-0.020808,"ts":-13.83,"tstate":"震荡","temp":-7.54,"jq":"平","combo":"初站MA10","m10d":0.026965,"e20d":0.031416,"m60d":0.024657,"atr":0.044161,"vol":0.514416,"vtier":"高波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":25.275,"pe_p":0.1972,"pb":3.161,"pb_p":0.0536,"rs_b":-0.002549,"rs_i":0.140628,"bname":"申万电子","bts":-66.58,"rtags":[["MACD金叉","bull"],["布林收口","warn"]],"ak":"plain","at":"小寒→平"},{"code":"603236","name":"移远通信","ind":"服务器与精密制造","sub":"端侧AI模组","tags":["端侧AI","出海全球化"],"date":"2026-12-31","close":70.72,"chg":0.01289,"r5":-0.132696,"r20":-0.185066,"ts":25.47,"tstate":"上升","temp":-11.28,"jq":"平","combo":"双线破位(V4减)","m10d":-0.079682,"e20d":-0.095454,"m60d":-0.096663,"atr":0.069736,"vol":0.583181,"vtier":"高波","vp_d":"平量","vp_5":"5日缩量跌","vp_20":"平衡","kf_pe":35.564,"pe_p":0.0107,"pb":3.633,"pb_p":0.3292,"rs_b":-0.166807,"rs_i":-0.023629,"bname":"申万电子","bts":-66.58,"rtags":[["J值<0","warn"],["下跌九转·完美","warn"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"002241","name":"歌尔股份","ind":"服务器与精密制造","sub":"AI眼镜/智能硬件","tags":["端侧AI","出海全球化"],"date":"2026-12-31","close":21.75,"chg":0.027883,"r5":-0.053525,"r20":-0.014946,"ts":-14.37,"tstate":"震荡","temp":-15.77,"jq":"平","combo":"慢趋势破位(V4清)","m10d":-0.024139,"e20d":-0.017424,"m60d":-0.026214,"atr":0.04199,"vol":0.416835,"vtier":"中波","vp_d":"缩量涨","vp_5":"5日平量","vp_20":"平衡","kf_pe":52.463,"pe_p":0.1519,"pb":1.961,"pb_p":0.1576,"rs_b":0.003313,"rs_i":0.146491,"bname":"申万电子","bts":-66.58,"rtags":[["MACD死叉","bear"]],"ak":"plain","at":"小寒→平"},{"code":"002881","name":"美格智能","ind":"服务器与精密制造","sub":"端侧AI模组","tags":["端侧AI","出海全球化"],"date":"2026-12-31","close":37.21,"chg":0.039385,"r5":-0.060591,"r20":-0.03999,"ts":-18.84,"tstate":"震荡","temp":-18.94,"jq":"小寒","combo":"慢趋势走弱","m10d":-0.026197,"e20d":-0.023412,"m60d":-0.042185,"atr":0.055731,"vol":0.614868,"vtier":"高波","vp_d":"平量","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":89.653,"pe_p":0.1255,"pb":3.983,"pb_p":0.1436,"rs_b":-0.021731,"rs_i":0.121447,"bname":"申万电子","bts":-66.58,"rtags":[["MACD死叉","bear"],["布林收口","warn"]],"ak":"","at":""},{"code":"600519","name":"贵州茅台","ind":"红利现金牛","sub":"消费现金牛","tags":["高股息红利","央国企"],"date":"2026-12-31","close":1568.0,"chg":0.0,"r5":0.027018,"r20":0.074414,"ts":97.55,"tstate":"强上升","temp":85.3,"jq":"大暑","combo":"大暑·慎新开","m10d":0.022334,"e20d":0.035891,"m60d":0.10197,"atr":0.018477,"vol":0.243091,"vtier":"低波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":23.922,"pe_p":0.4711,"pb":7.227,"pb_p":0.236,"rs_b":0.092673,"rs_i":0.013551,"bname":"中证白酒","bts":88.37,"rtags":[["MACD金叉","bull"],["突破上轨","warn"],["均线多头","bull"],["强于大盘","bull"],["大暑·波动风险","warn"]],"ak":"","at":""},{"code":"600900","name":"长江电力","ind":"红利现金牛","sub":"公用类债","tags":["高股息红利","央国企"],"date":"2026-12-31","close":31.17,"chg":-0.007009,"r5":0.008085,"r20":0.005484,"ts":50.09,"tstate":"强上升","temp":35.89,"jq":"温","combo":"双线向上","m10d":0.011028,"e20d":0.010943,"m60d":0.02717,"atr":0.014478,"vol":0.152267,"vtier":"低波","vp_d":"平量","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":24.133,"pe_p":0.7459,"pb":3.339,"pb_p":0.8482,"rs_b":0.023743,"rs_i":0.018598,"bname":"绿色电力","bts":-24.54,"rtags":[["MACD金叉","bull"],["均线多头","bull"],["J值>100","warn"]],"ak":"","at":""},{"code":"601088","name":"中国神华","ind":"红利现金牛","sub":"周期红利","tags":["高股息红利","强周期资源","央国企"],"date":"2026-12-31","close":52.49,"chg":-0.006436,"r5":0.021803,"r20":0.059762,"ts":60.87,"tstate":"强上升","temp":52.46,"jq":"小暑","combo":"双线延续","m10d":0.017623,"e20d":0.02628,"m60d":0.043636,"atr":0.021068,"vol":0.299692,"vtier":"低波","vp_d":"缩量横盘","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":21.782,"pe_p":0.9975,"pb":2.582,"pb_p":0.9983,"rs_b":0.078021,"rs_i":0.078021,"bname":"沪深300","bts":-36.94,"rtags":[["均线多头","bull"],["强于大盘","bull"]],"ak":"","at":""},{"code":"600941","name":"中国移动","ind":"红利现金牛","sub":"公用类债","tags":["高股息红利","央国企"],"date":"2026-12-31","close":106.52,"chg":-0.003182,"r5":0.021579,"r20":0.030872,"ts":50.36,"tstate":"强上升","temp":42.84,"jq":"小暑","combo":"双线延续","m10d":0.013395,"e20d":0.013884,"m60d":0.030227,"atr":0.018464,"vol":0.195288,"vtier":"低波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":19.389,"pe_p":0.986,"pb":1.656,"pb_p":0.6612,"rs_b":0.049131,"rs_i":0.049131,"bname":"沪深300","bts":-36.94,"rtags":[["MACD金叉","bull"],["布林收口","warn"],["均线多头","bull"]],"ak":"","at":""},{"code":"000333","name":"美的集团","ind":"红利现金牛","sub":"消费现金牛","tags":["高股息红利","出海全球化","机械与制造"],"date":"2026-12-31","close":94.12,"chg":-0.011448,"r5":-0.00212,"r20":0.041957,"ts":83.91,"tstate":"强上升","temp":54.76,"jq":"小暑","combo":"热区·破MA10","m10d":-0.002469,"e20d":0.003463,"m60d":0.043081,"atr":0.021051,"vol":0.212824,"vtier":"低波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":21.395,"pe_p":0.8738,"pb":3.166,"pb_p":0.9266,"rs_b":0.060216,"rs_i":0.060216,"bname":"沪深300","bts":-36.94,"rtags":[["MACD死叉","bear"],["布林收口","warn"],["均线多头","bull"],["强于大盘","bull"]],"ak":"bad","at":"大暑→小暑 · 破MA10"},{"code":"603993","name":"洛阳钼业","ind":"有色金属","sub":"铜多金属","tags":["强周期资源","出海全球化"],"date":"2026-12-31","close":13.38,"chg":0.100329,"r5":0.06869,"r20":0.053543,"ts":-54.88,"tstate":"强下降","temp":-14.5,"jq":"平","combo":"MA10向上","m10d":0.073233,"e20d":0.069497,"m60d":0.00734,"atr":0.036121,"vol":0.547147,"vtier":"高波","vp_d":"放量涨","vp_5":"5日放量涨","vp_20":"平衡","kf_pe":9.801,"pe_p":0.0314,"pb":3.031,"pb_p":0.6881,"rs_b":0.071802,"rs_i":0.047435,"bname":"国证有色","bts":-51.51,"rtags":[["突破上轨","warn"],["布林收口","warn"],["强于大盘","bull"],["逆势独立放量","warn"],["逆势独立放量","warn"]],"ak":"plain","at":"大寒→平"},{"code":"002155","name":"湖南黄金","ind":"有色金属","sub":"黄金","tags":["强周期资源"],"date":"2026-12-31","close":17.66,"chg":0.019042,"r5":-0.007307,"r20":-0.018889,"ts":-58.89,"tstate":"强下降","temp":-43.51,"jq":"小寒","combo":"初站MA10","m10d":0.005237,"e20d":-0.003648,"m60d":-0.064776,"atr":0.039089,"vol":0.60773,"vtier":"高波","vp_d":"缩量横盘","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":16.863,"pe_p":0.0132,"pb":3.133,"pb_p":0.5256,"rs_b":-0.00063,"rs_i":-0.024998,"bname":"国证有色","bts":-51.51,"rtags":[["MACD金叉","bull"],["布林收口","warn"],["均线空头","bear"]],"ak":"","at":""},{"code":"600259","name":"中稀有色","ind":"有色金属","sub":"稀土","tags":["强周期资源","国产替代","央国企"],"date":"2026-12-31","close":58.6,"chg":0.000854,"r5":0.084783,"r20":0.050179,"ts":-25.23,"tstate":"下降","temp":3.71,"jq":"平","combo":"双线向上","m10d":0.035135,"e20d":0.043642,"m60d":0.013143,"atr":0.062144,"vol":0.689352,"vtier":"高波","vp_d":"平量","vp_5":"5日放量涨","vp_20":"平衡","kf_pe":27.15,"pe_p":0.0425,"pb":4.56,"pb_p":0.599,"rs_b":0.068438,"rs_i":0.044071,"bname":"国证有色","bts":-51.51,"rtags":[["布林收口","warn"],["强于大盘","bull"],["逆势独立放量","warn"],["逆势独立放量","warn"]],"ak":"","at":""},{"code":"601899","name":"紫金矿业","ind":"有色金属","sub":"铜多金属","tags":["强周期资源","出海全球化"],"date":"2026-12-31","close":27.05,"chg":0.088969,"r5":0.079409,"r20":0.095142,"ts":-20.52,"tstate":"下降","temp":12.15,"jq":"平","combo":"双线向上","m10d":0.080487,"e20d":0.078504,"m60d":0.025625,"atr":0.032493,"vol":0.470564,"vtier":"高波","vp_d":"放量涨","vp_5":"5日平量","vp_20":"平衡","kf_pe":9.931,"pe_p":0.0462,"pb":3.449,"pb_p":0.5,"rs_b":0.113401,"rs_i":0.089033,"bname":"国证有色","bts":-51.51,"rtags":[["突破上轨","warn"],["布林收口","warn"],["强于大盘","bull"]],"ak":"bull","at":"小寒→平 · 双线企稳"},{"code":"600489","name":"中金黄金","ind":"有色金属","sub":"黄金","tags":["强周期资源","央国企"],"date":"2026-12-31","close":20.0,"chg":0.026167,"r5":0.024066,"r20":0.109262,"ts":-14.72,"tstate":"震荡","temp":8.1,"jq":"平","combo":"双线向上","m10d":0.034929,"e20d":0.045499,"m60d":0.026562,"atr":0.037515,"vol":0.556211,"vtier":"高波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":13.412,"pe_p":0.0338,"pb":2.863,"pb_p":0.7475,"rs_b":0.127521,"rs_i":0.103154,"bname":"国证有色","bts":-51.51,"rtags":[["布林收口","warn"],["强于大盘","bull"]],"ak":"","at":""},{"code":"688235","name":"百济神州","ind":"创新药","sub":"全球化Biotech","tags":["出海全球化"],"date":"2026-12-31","close":284.8,"chg":0.034921,"r5":0.036956,"r20":-0.037025,"ts":31.31,"tstate":"上升","temp":13.33,"jq":"温","combo":"初站MA10","m10d":0.025117,"e20d":0.010925,"m60d":0.036188,"atr":0.032194,"vol":0.462727,"vtier":"高波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":72.982,"pe_p":0.122,"pb":11.124,"pb_p":0.6865,"rs_b":-0.018766,"rs_i":-0.027945,"bname":"生物医药","bts":-38.77,"rtags":[["绿柱连缩","warn"]],"ak":"plain","at":"平→温"},{"code":"600276","name":"恒瑞医药","ind":"创新药","sub":"主板创新药","tags":["国产替代"],"date":"2026-12-31","close":44.34,"chg":0.01256,"r5":0.010483,"r20":-0.075865,"ts":-39.65,"tstate":"下降","temp":-47.42,"jq":"小寒","combo":"初站MA10","m10d":0.004463,"e20d":-0.024895,"m60d":-0.060334,"atr":0.023911,"vol":0.323412,"vtier":"中波","vp_d":"缩量涨","vp_5":"5日平量","vp_20":"平衡","kf_pe":36.48,"pe_p":0.005,"pb":4.405,"pb_p":0.0058,"rs_b":-0.057606,"rs_i":-0.066786,"bname":"生物医药","bts":-38.77,"rtags":[["绿柱连缩","warn"],["均线空头","bear"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"000338","name":"潍柴动力","ind":"机械装备","sub":"重卡动力","tags":["汽车产业链","出海全球化","机械与制造"],"date":"2026-12-31","close":19.51,"chg":0.013506,"r5":0.030639,"r20":0.004634,"ts":-53.66,"tstate":"强下降","temp":-24.38,"jq":"小寒","combo":"冷区·双线企稳","m10d":0.02318,"e20d":0.022557,"m60d":-0.011551,"atr":0.033465,"vol":0.572507,"vtier":"高波","vp_d":"缩量横盘","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":15.289,"pe_p":0.3639,"pb":1.793,"pb_p":0.764,"rs_b":0.022893,"rs_i":0.001276,"bname":"细分机械","bts":-38.45,"rtags":[["布林收口","warn"]],"ak":"bull","at":"小寒 · 今日双线企稳"},{"code":"600031","name":"三一重工","ind":"机械装备","sub":"工程机械","tags":["出海全球化","机械与制造"],"date":"2026-12-31","close":19.26,"chg":0.029947,"r5":0.072383,"r20":0.039957,"ts":34.28,"tstate":"上升","temp":45.38,"jq":"小暑","combo":"双线延续","m10d":0.059173,"e20d":0.050385,"m60d":0.05197,"atr":0.023156,"vol":0.344589,"vtier":"中波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":22.591,"pe_p":0.1724,"pb":1.879,"pb_p":0.2038,"rs_b":0.058216,"rs_i":0.036598,"bname":"细分机械","bts":-38.45,"rtags":[["MACD金叉","bull"],["突破上轨","warn"],["J值>100","warn"],["强于大盘","bull"]],"ak":"plain","at":"温→小暑"},{"code":"002448","name":"中原内配","ind":"机械装备","sub":"精密零部件","tags":["汽车产业链","机械与制造"],"date":"2026-12-31","close":10.09,"chg":0.012036,"r5":0.01407,"r20":0.071125,"ts":-9.94,"tstate":"震荡","temp":15.45,"jq":"温","combo":"双线向上","m10d":0.018061,"e20d":0.030406,"m60d":0.015789,"atr":0.039071,"vol":0.511236,"vtier":"高波","vp_d":"平量","vp_5":"5日放量滞涨","vp_20":"平衡","kf_pe":12.83,"pe_p":0.0875,"pb":1.507,"pb_p":0.7417,"rs_b":0.089384,"rs_i":0.067767,"bname":"细分机械","bts":-38.45,"rtags":[["红柱连缩","warn"],["强于大盘","bull"]],"ak":"","at":""},{"code":"000876","name":"新希望","ind":"农业养殖","sub":"饲料+养殖","tags":["强周期资源"],"date":"2026-12-31","close":6.4,"chg":0.001565,"r5":-0.016897,"r20":-0.053254,"ts":-34.16,"tstate":"下降","temp":-42.49,"jq":"小寒","combo":"慢趋势走弱","m10d":-0.018856,"e20d":-0.033954,"m60d":-0.058408,"atr":0.022503,"vol":0.292005,"vtier":"低波","vp_d":"缩量横盘","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":null,"pe_p":null,"pb":1.628,"pb_p":0.014,"rs_b":-0.034996,"rs_i":-0.06892,"bname":"中证农业","bts":-0.8,"rtags":[["绿柱连缩","warn"],["均线空头","bear"]],"ak":"","at":""},{"code":"002714","name":"牧原股份","ind":"农业养殖","sub":"自繁自养龙头","tags":["强周期资源"],"date":"2026-12-31","close":41.85,"chg":0.00601,"r5":-0.011106,"r20":-0.008764,"ts":10.4,"tstate":"震荡","temp":-8.28,"jq":"平","combo":"双线破位(V4减)","m10d":-0.003903,"e20d":-0.016369,"m60d":-0.023861,"atr":0.024758,"vol":0.321531,"vtier":"中波","vp_d":"缩量横盘","vp_5":"5日平量","vp_20":"平衡","kf_pe":null,"pe_p":null,"pb":3.158,"pb_p":0.2616,"rs_b":0.009495,"rs_i":-0.02443,"bname":"中证农业","bts":-0.8,"rtags":[["绿柱连缩","warn"]],"ak":"","at":""},{"code":"600176","name":"中国巨石","ind":"新材料","sub":"玻纤复材","tags":["强周期资源","央国企"],"date":"2026-12-31","close":25.84,"chg":0.012143,"r5":-0.010341,"r20":-0.170199,"ts":-70.4,"tstate":"强下降","temp":-63.96,"jq":"大寒","combo":"慢趋势走弱","m10d":-0.020507,"e20d":-0.046984,"m60d":-0.1185,"atr":0.04527,"vol":0.73088,"vtier":"高波","vp_d":"缩量横盘","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":16.731,"pe_p":0.5248,"pb":3.016,"pb_p":0.8135,"rs_b":-0.15194,"rs_i":-0.17281,"bname":"全指材料","bts":-49.0,"rtags":[["绿柱连缩","warn"],["均线空头","bear"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"603256","name":"宏和科技","ind":"新材料","sub":"电子布/覆铜板","tags":["AI算力链"],"date":"2026-12-31","close":63.14,"chg":0.005574,"r5":0.006536,"r20":-0.287037,"ts":-71.1,"tstate":"强下降","temp":-69.08,"jq":"大寒","combo":"慢趋势走弱","m10d":-0.02969,"e20d":-0.074682,"m60d":-0.194437,"atr":0.071965,"vol":0.847268,"vtier":"高波","vp_d":"缩量横盘","vp_5":"5日平量","vp_20":"平衡","kf_pe":70.045,"pe_p":0.395,"pb":17.238,"pb_p":0.7343,"rs_b":-0.268778,"rs_i":-0.289648,"bname":"全指材料","bts":-49.0,"rtags":[["绿柱连缩","warn"],["均线空头","bear"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"600183","name":"生益科技","ind":"新材料","sub":"电子布/覆铜板","tags":["AI算力链"],"date":"2026-12-31","close":56.31,"chg":0.012224,"r5":-0.005299,"r20":-0.265841,"ts":-86.97,"tstate":"强下降","temp":-75.89,"jq":"大寒","combo":"慢趋势走弱","m10d":-0.031059,"e20d":-0.081433,"m60d":-0.276574,"atr":0.067462,"vol":0.75071,"vtier":"高波","vp_d":"缩量横盘","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":19.063,"pe_p":0.1535,"pb":5.688,"pb_p":0.7104,"rs_b":-0.247582,"rs_i":-0.268452,"bname":"全指材料","bts":-49.0,"rtags":[["绿柱连缩","warn"],["均线空头","bear"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"002080","name":"中材科技","ind":"新材料","sub":"玻纤复材","tags":["AI算力链","央国企"],"date":"2026-12-31","close":29.32,"chg":0.018763,"r5":-0.021362,"r20":-0.213097,"ts":-78.69,"tstate":"强下降","temp":-69.35,"jq":"大寒","combo":"慢趋势走弱","m10d":-0.027335,"e20d":-0.059862,"m60d":-0.159335,"atr":0.048905,"vol":0.781415,"vtier":"高波","vp_d":"缩量横盘","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":28.554,"pe_p":0.6477,"pb":2.019,"pb_p":0.42,"rs_b":-0.194838,"rs_i":-0.215708,"bname":"全指材料","bts":-49.0,"rtags":[["绿柱连缩","warn"],["布林收口","warn"],["均线空头","bear"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"600309","name":"万华化学","ind":"新材料","sub":"化工新材料","tags":["强周期资源","出海全球化","央国企"],"date":"2026-12-31","close":69.94,"chg":0.009818,"r5":0.04591,"r20":0.014211,"ts":-11.37,"tstate":"震荡","temp":10.34,"jq":"平","combo":"初站MA10","m10d":0.027804,"e20d":0.020302,"m60d":0.015119,"atr":0.02035,"vol":0.347163,"vtier":"中波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":11.922,"pe_p":0.0817,"pb":1.882,"pb_p":0.1114,"rs_b":0.03247,"rs_i":0.0116,"bname":"全指材料","bts":-49.0,"rtags":[["MACD金叉","bull"],["均线空头","bear"]],"ak":"","at":""},{"code":"300750","name":"宁德时代","ind":"新能源","sub":"动力/储能电池","tags":["汽车产业链","出海全球化"],"date":"2026-12-31","close":214.77,"chg":-0.005003,"r5":0.040502,"r20":0.014741,"ts":-75.08,"tstate":"强下降","temp":-35.49,"jq":"小寒","combo":"冷区·MA10企稳","m10d":0.027313,"e20d":0.017563,"m60d":-0.069203,"atr":0.031815,"vol":0.391906,"vtier":"中波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":12.617,"pe_p":0.019,"pb":2.569,"pb_p":0.019,"rs_b":0.033,"rs_i":0.019503,"bname":"新能电池","bts":-56.98,"rtags":[["突破上轨","warn"],["布林收口","warn"]],"ak":"","at":""},{"code":"300274","name":"阳光电源","ind":"新能源","sub":"光储逆变器","tags":["出海全球化"],"date":"2026-12-31","close":63.66,"chg":0.023473,"r5":-0.041121,"r20":-0.132579,"ts":-53.82,"tstate":"强下降","temp":-49.07,"jq":"大寒","combo":"慢趋势走弱","m10d":-0.01838,"e20d":-0.042313,"m60d":-0.115985,"atr":0.045312,"vol":0.564966,"vtier":"高波","vp_d":"缩量涨","vp_5":"5日平量","vp_20":"平衡","kf_pe":18.052,"pe_p":0.321,"pb":2.669,"pb_p":0.0025,"rs_b":-0.11432,"rs_i":-0.127818,"bname":"新能电池","bts":-56.98,"rtags":[["MACD死叉","bear"],["布林收口","warn"],["均线空头","bear"],["弱于大盘","bear"]],"ak":"","at":""},{"code":"300014","name":"亿纬锂能","ind":"新能源","sub":"动力/储能电池","tags":["汽车产业链"],"date":"2026-12-31","close":41.44,"chg":0.010239,"r5":0.023463,"r20":-0.054529,"ts":-60.98,"tstate":"强下降","temp":-39.79,"jq":"小寒","combo":"初站MA10","m10d":0.019811,"e20d":0.002592,"m60d":-0.069127,"atr":0.032729,"vol":0.452657,"vtier":"高波","vp_d":"缩量横盘","vp_5":"5日平量","vp_20":"平衡","kf_pe":17.414,"pe_p":0.0165,"pb":1.782,"pb_p":0.0182,"rs_b":-0.03627,"rs_i":-0.049767,"bname":"新能电池","bts":-56.98,"rtags":[["布林收口","warn"]],"ak":"","at":""},{"code":"002594","name":"比亚迪","ind":"新能源","sub":"新能源整车","tags":["汽车产业链","出海全球化"],"date":"2026-12-31","close":78.59,"chg":0.008469,"r5":0.058594,"r20":0.068234,"ts":-11.41,"tstate":"震荡","temp":19.35,"jq":"温","combo":"双线向上","m10d":0.044996,"e20d":0.040436,"m60d":-0.002298,"atr":0.024848,"vol":0.295588,"vtier":"低波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":23.917,"pe_p":0.2392,"pb":2.878,"pb_p":0.0239,"rs_b":0.086493,"rs_i":0.072996,"bname":"新能电池","bts":-56.98,"rtags":[["突破上轨","warn"],["强于大盘","bull"]],"ak":"bull","at":"平→温 · 双线企稳"},{"code":"002028","name":"思源电气","ind":"新能源","sub":"电网设备","tags":["出海全球化"],"date":"2026-12-31","close":106.0,"chg":0.022179,"r5":0.005025,"r20":-0.040377,"ts":-37.15,"tstate":"下降","temp":-27.32,"jq":"小寒","combo":"冷区·双线企稳","m10d":0.024392,"e20d":0.018062,"m60d":-0.020284,"atr":0.045792,"vol":0.560775,"vtier":"高波","vp_d":"缩量横盘","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":25.836,"pe_p":0.1106,"pb":4.751,"pb_p":0.637,"rs_b":-0.022118,"rs_i":-0.035615,"bname":"新能电池","bts":-56.98,"rtags":[["布林收口","warn"]],"ak":"bull","at":"小寒 · 今日双线企稳"},{"code":"002472","name":"双环传动","ind":"人形机器人","sub":"精密传动","tags":["汽车产业链","机械与制造"],"date":"2026-12-31","close":58.89,"chg":0.06956,"r5":0.034974,"r20":0.467115,"ts":85.94,"tstate":"强上升","temp":88.54,"jq":"大暑","combo":"大暑·慎新开","m10d":0.087013,"e20d":0.167819,"m60d":0.378942,"atr":0.054585,"vol":0.523651,"vtier":"高波","vp_d":"放量涨","vp_5":"5日平量","vp_20":"20日放量过热","kf_pe":41.627,"pe_p":0.7129,"pb":4.695,"pb_p":0.9472,"rs_b":0.485374,"rs_i":0.463757,"bname":"细分机械","bts":-38.45,"rtags":[["均线多头","bull"],["RSI超买","warn"],["强于大盘","bull"],["大暑·波动风险","warn"],["大暑高位放量剧震","warn"],["20日放量过热","warn"],["大暑高位放量剧震","warn"],["20日放量过热","warn"]],"ak":"","at":""},{"code":"002050","name":"三花智控","ind":"人形机器人","sub":"执行器总成","tags":["汽车产业链","出海全球化","机械与制造"],"date":"2026-12-31","close":34.95,"chg":0.054299,"r5":-0.030244,"r20":0.025227,"ts":-10.7,"tstate":"震荡","temp":5.15,"jq":"平","combo":"初站MA10","m10d":0.006624,"e20d":0.015975,"m60d":0.034029,"atr":0.046819,"vol":0.481727,"vtier":"高波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":36.39,"pe_p":0.5421,"pb":4.486,"pb_p":0.1807,"rs_b":0.043486,"rs_i":0.021869,"bname":"细分机械","bts":-38.45,"rtags":[["MACD死叉","bear"]],"ak":"","at":""},{"code":"601689","name":"拓普集团","ind":"人形机器人","sub":"执行器总成","tags":["汽车产业链","出海全球化","机械与制造"],"date":"2026-12-31","close":51.23,"chg":0.065073,"r5":-0.043324,"r20":0.021535,"ts":31.94,"tstate":"上升","temp":29.97,"jq":"温","combo":"初站MA10","m10d":0.008425,"e20d":0.019033,"m60d":0.077766,"atr":0.061531,"vol":0.533539,"vtier":"高波","vp_d":"平量","vp_5":"5日缩量横盘","vp_20":"平衡","kf_pe":38.621,"pe_p":0.4257,"pb":3.598,"pb_p":0.1502,"rs_b":0.039794,"rs_i":0.018177,"bname":"细分机械","bts":-38.45,"rtags":[["MACD死叉","bear"]],"ak":"plain","at":"平→温"},{"code":"300124","name":"汇川技术","ind":"人形机器人","sub":"工控驱控","tags":["汽车产业链","机械与制造","国产替代"],"date":"2026-12-31","close":58.5,"chg":0.015625,"r5":-0.028562,"r20":0.075961,"ts":58.71,"tstate":"强上升","temp":53.31,"jq":"小暑","combo":"双线延续","m10d":0.002639,"e20d":0.021787,"m60d":0.072293,"atr":0.028762,"vol":0.373173,"vtier":"中波","vp_d":"平量","vp_5":"5日平量","vp_20":"平衡","kf_pe":31.919,"pe_p":0.1196,"pb":4.123,"pb_p":0.0594,"rs_b":0.09422,"rs_i":0.072602,"bname":"细分机械","bts":-38.45,"rtags":[["红柱连缩","warn"],["均线多头","bull"],["强于大盘","bull"]],"ak":"","at":""},{"code":"603728","name":"鸣志电器","ind":"人形机器人","sub":"灵巧手电机","tags":["出海全球化"],"date":"2026-12-31","close":62.09,"chg":0.016203,"r5":-0.048721,"r20":0.175057,"ts":67.9,"tstate":"强上升","temp":63.32,"jq":"大暑","combo":"大暑·破MA10","m10d":-0.020539,"e20d":0.033152,"m60d":0.126404,"atr":0.055443,"vol":0.560203,"vtier":"高波","vp_d":"平量","vp_5":"5日平量","vp_20":"20日放量过热","kf_pe":256.095,"pe_p":null,"pb":8.602,"pb_p":0.6592,"rs_b":0.193316,"rs_i":0.171698,"bname":"细分机械","bts":-38.45,"rtags":[["红柱连缩","warn"],["强于大盘","bull"],["大暑·波动风险","warn"],["20日放量过热","warn"],["20日放量过热","warn"]],"ak":"","at":""}],"industries":[{"code":"399997","name":"中证白酒","close":7312.53,"chg":-5.6e-05,"ts":88.37,"tstate":"强上升"},{"code":"399986","name":"中证银行","close":8207.15,"chg":-0.016324,"ts":56.37,"tstate":"强上升"},{"code":"000949","name":"中证农业","close":4897.43,"chg":0.013929,"ts":-0.8,"tstate":"震荡"},{"code":"399438","name":"绿色电力","close":1970.84,"chg":0.004992,"ts":-24.54,"tstate":"下降"},{"code":"000300","name":"沪深300","close":3985.8,"chg":0.00893,"ts":-36.94,"tstate":"下降"},{"code":"000812","name":"细分机械","close":5407.35,"chg":0.018771,"ts":-38.45,"tstate":"下降"},{"code":"399441","name":"生物医药","close":1938.37,"chg":0.025967,"ts":-38.77,"tstate":"下降"},{"code":"980017","name":"国证芯片","close":11725.75,"chg":0.013584,"ts":-46.8,"tstate":"下降"},{"code":"000987","name":"全指材料","close":3854.89,"chg":0.031922,"ts":-49.0,"tstate":"下降"},{"code":"399395","name":"国证有色","close":7092.04,"chg":0.042371,"ts":-51.51,"tstate":"强下降"},{"code":"980032","name":"新能电池","close":10254.18,"chg":0.017224,"ts":-56.98,"tstate":"强下降"},{"code":"399811","name":"申万电子","close":4752.8,"chg":0.011815,"ts":-66.58,"tstate":"强下降"},{"code":"399363","name":"国证算力","close":7361.39,"chg":0.015114,"ts":-75.71,"tstate":"强下降"}],"etfs":[{"name":"沪深300","date":"2026-12-31","f1":158.375,"f5":269.677,"f20":966.682,"f60":4324.662},{"name":"科创50","date":"2026-12-31","f1":-9.818,"f5":111.1,"f20":579.441,"f60":1557.244},{"name":"创业板指","date":"2026-12-31","f1":10.743,"f5":128.711,"f20":311.025,"f60":1395.543},{"name":"中证500","date":"2026-12-31","f1":13.652,"f5":73.576,"f20":279.33,"f60":838.292},{"name":"中证1000","date":"2026-12-31","f1":18.532,"f5":55.219,"f20":126.466,"f60":821.151},{"name":"上证50","date":"2026-12-31","f1":3.359,"f5":14.554,"f20":58.834,"f60":585.965},{"name":"红利低波","date":"2026-12-31","f1":3.983,"f5":9.948,"f20":27.158,"f60":-21.594},{"name":"机器人","date":"2026-12-31","f1":-3.339,"f5":4.85,"f20":-4.226,"f60":-3.649},{"name":"创新药","date":"2026-12-31","f1":-2.175,"f5":-2.773,"f20":-9.619,"f60":-29.708},{"name":"中证A500","date":"2026-12-31","f1":7.942,"f5":4.12,"f20":-41.021,"f60":189.59}],"jq_style":{"大寒":["#dbeafe","#1e3a8a"],"小寒":["#e0f2fe","#0369a1"],"平":["#f1f5f9","#475569"],"温":["#fef9c3","#854d0e"],"小暑":["#ffedd5","#c2410c"],"大暑":["#fee2e2","#991b1b"]}};
+const esc = s => String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fPct = (v,d=2) => v==null||isNaN(v) ? '-' : (v>=0?'+':'')+(v*100).toFixed(d)+'%';
+const fNum = (v,d=2) => v==null||isNaN(v) ? '-' : Number(v).toFixed(d);
+const fScore = v => v==null||isNaN(v) ? '-' : (Math.floor(v)>0?'+':'')+Math.floor(v);
+const ud = v => v==null||isNaN(v)||v===0 ? '' : (v>0 ? 'up' : 'dn');
+const jqHtml = (lv, t) => {
+  const c = DATA.jq_style[lv] || ['#f1f5f9','#475569'];
+  return `<span class="jq-chip" style="background:${c[0]};color:${c[1]}">${esc(lv)}${t!=null?' '+fScore(t):''}</span>`;
+};
+
+// 1. 顶部市场天气灯
+(function renderWeather(){
+  const w = DATA.weather;
+  const cls = w.code==='bull'?'b-bull':(w.code==='amber'?'b-amber':'b-red');
+  const hotPct = Math.round((w.hot_pct||0)*100);
+  const hotCol = hotPct>=60?'#dc2626':(hotPct>=40?'#d97706':'#0f766e');
+  document.getElementById('weather-card').innerHTML = `
+  <div class="card">
+    <div class="card-h">
+      <h2>市场天气灯 <small>S2a · ${esc(DATA.mdate)}</small></h2>
+      <span class="badge ${cls}">${esc(w.lbl)}</span>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:9px">新开仓建议上限 <b>${esc(w.cap)}</b> · ${esc(w.tip)}</div>
+    <div class="kpi-grid cols3">
+      <div class="kpi"><div class="kpi-l">沪深300</div><div class="kpi-v num">${fNum(w.close,1)}</div><div class="kpi-s">年线 ${fPct(w.d250,1)}</div></div>
+      <div class="kpi"><div class="kpi-l">季线 / 节气</div><div class="kpi-v num">${fPct(w.d60,1)}</div><div class="kpi-s">${esc(w.jq)} ${fScore(w.temp)}</div></div>
+      <div class="kpi"><div class="kpi-l">量能 / 热股</div><div class="kpi-v">${esc(w.vol_state||'-')}</div><div class="kpi-s">热股 ${w.hot_n}/${w.hot_tot} (${hotPct}%)</div></div>
+    </div>
+    <div class="bar-track" style="margin-top:8px"><div class="bar-fill" style="width:${Math.min(100,hotPct)}%;background:${hotCol}"></div></div>
+  </div>`;
+})();
+
+// 2. 分段 Tab 切换
+let curTab = 'alerts';
+function switchTab(t){
+  curTab = t;
+  document.querySelectorAll('.seg-btn').forEach(b=>b.classList.toggle('on', b.dataset.tab===t));
+  ['alerts','indices','stocks','sector'].forEach(k=>{
+    document.getElementById('tab-'+k).hidden = (k!==t);
+  });
+}
+document.querySelectorAll('.seg-btn').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+
+// 3. Tab 1: 今日提醒（指数常驻小星星提醒 + 自选股提醒 + 六档节气快筛）
+function renderAlerts(){
+  const iAll = DATA.alerts.indices || [], sAll = DATA.alerts.stocks || [];
+  const iBull = iAll.filter(x=>x.kind==='bull'), iBad = iAll.filter(x=>x.kind==='bad'), iPl = iAll.filter(x=>x.kind==='plain');
+  const sBull = sAll.filter(x=>x.kind==='bull'), sBad = sAll.filter(x=>x.kind==='bad'), sPl = sAll.filter(x=>x.kind==='plain');
+
+  const mkChips = (arr, type) => arr.map(x=>{
+    const pref = x.kind==='bull'?'★ ':(x.kind==='bad'?'⚠ ':'');
+    return `<button type="button" class="achip ${x.kind}" onclick="jumpItem('${type}','${esc(x.code)}')">${pref}${esc(x.name)}：${esc(x.txt)}</button>`;
+  }).join('');
+
+  const idxCls = iBull.length ? 'is-bull' : (iBad.length ? 'is-bad' : '');
+  const idxBody = [
+    iBull.length ? `<div style="margin-bottom:6px"><div class="sec-lbl" style="margin-top:0;color:var(--bull)">🌟 共振关注（${iBull.length}）</div><div class="alert-chips">${mkChips(iBull,'idx')}</div></div>` : '',
+    iBad.length ? `<div style="margin-bottom:6px"><div class="sec-lbl" style="margin-top:0;color:var(--red)">⚠ 防守破位（${iBad.length}）</div><div class="alert-chips">${mkChips(iBad,'idx')}</div></div>` : '',
+    (!iBull.length || !iBad.length) ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:${iPl.length?7:0}px">${!iBull.length?'<span class="badge b-muted">🌟 共振关注 0 · 今日暂无</span>':''}${!iBad.length?'<span class="badge b-muted">⚠ 防守破位 0 · 今日暂无</span>':''}</div>` : '',
+    iPl.length ? `<div><div class="sec-lbl" style="margin-top:0">· 其他跨档（${iPl.length}）</div><div class="alert-chips">${mkChips(iPl,'idx')}</div></div>` : ''
+  ].join('');
+
+  const stCls = sBull.length ? 'is-bull' : (sBad.length ? 'is-bad' : '');
+  const stBody = sAll.length ? [
+    sBull.length ? `<div style="margin-bottom:7px"><div class="sec-lbl" style="margin-top:0;color:var(--bull)">🌟 共振关注（${sBull.length}）</div><div class="alert-chips">${mkChips(sBull,'stock')}</div></div>` : '',
+    sBad.length ? `<div style="margin-bottom:7px"><div class="sec-lbl" style="margin-top:0;color:var(--red)">⚠ 防守破位（${sBad.length}）</div><div class="alert-chips">${mkChips(sBad,'stock')}</div></div>` : '',
+    sPl.length ? `<div><div class="sec-lbl" style="margin-top:0">· 其他跨档（${sPl.length}）</div><div class="alert-chips">${mkChips(sPl,'stock')}</div></div>` : ''
+  ].join('') : '<div class="muted" style="font-size:12.5px">今日自选股无共振、破位或节气跨档。</div>';
+
+  // 六档节气分布快筛
+  const order = ['大寒','小寒','平','温','小暑','大暑'];
+  const jqGrid = order.map(lv=>{
+    const cnt = DATA.stocks.filter(x=>x.jq===lv).length;
+    const c = DATA.jq_style[lv];
+    return `<button type="button" onclick="filterStockByJq('${lv}')" style="border:1px solid var(--line);border-radius:10px;padding:9px 6px;background:${c[0]};color:${c[1]};cursor:pointer;text-align:center">
+      <div style="font-size:13px;font-weight:700">${lv}</div>
+      <div class="num" style="font-size:16px;font-weight:800;margin-top:2px">${cnt}</div>
+    </button>`;
+  }).join('');
+
+  document.getElementById('tab-alerts').innerHTML = `
+  <div class="alert-box ${idxCls}">
+    <div class="alert-head">
+      <b style="font-size:14px">🌟 指数共振与异动提醒</b>
+      <div style="display:flex;gap:4px">
+        <span class="badge ${iBull.length?'b-bull':'b-muted'}">★ 共振 ${iBull.length}</span>
+        <span class="badge ${iBad.length?'b-red':'b-muted'}">⚠ 破位 ${iBad.length}</span>
+      </div>
+    </div>
+    ${idxBody}
+  </div>
+  <div class="alert-box ${stCls}">
+    <div class="alert-head">
+      <b style="font-size:14px">🔔 自选股今日重点提醒</b>
+      <span class="badge b-muted">共 ${sAll.length} 项 · 点击直达</span>
+    </div>
+    ${stBody}
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>自选股节气分布</h2><small>点击任意档位快速筛选</small></div>
+    <div class="kpi-grid cols3">${jqGrid}</div>
+  </div>`;
+}
+
+// 4. Tab 2: 10 只核心指数（手风琴竖屏卡片）
+function renderIndices(){
+  const cards = DATA.indices.map(x=>{
+    const itemCls = x.ak==='bull'?'is-bull':(x.ak==='bad'?'is-bad':'');
+    const aBadge = x.ak==='bull' ? '<span class="badge b-bull">★ 共振</span>' :
+                   x.ak==='bad' ? '<span class="badge b-red">⚠ 破位</span>' :
+                   (x.ak==='plain' ? `<span class="badge b-amber">${esc(x.at)}</span>` : '');
+    return `<div class="acc-item ${itemCls}" id="idx-${esc(x.code)}">
+      <button type="button" class="acc-head" onclick="this.parentElement.classList.toggle('open')">
+        <div class="acc-r1">
+          <div class="acc-name">${esc(x.name)} ${aBadge}</div>
+          <div class="acc-right"><span class="acc-chg num ${ud(x.chg)}">${fPct(x.chg)}</span><span class="acc-chev">▼</span></div>
+        </div>
+        <div class="acc-r2">
+          <span>${jqHtml(x.jq, x.temp)} · 趋势 <b>${esc(x.tstate)} ${fScore(x.ts)}</b></span>
+          <span class="num">${fNum(x.close,2)}</span>
+        </div>
+      </button>
+      <div class="acc-body">
+        <div class="kpi-grid cols3">
+          <div class="kpi"><div class="kpi-l">相对年线 MA250</div><div class="kpi-v num ${ud(x.d250)}">${fPct(x.d250,1)}</div></div>
+          <div class="kpi"><div class="kpi-l">相对季线 MA60</div><div class="kpi-v num ${ud(x.d60,1)}">${fPct(x.d60,1)}</div></div>
+          <div class="kpi"><div class="kpi-l">量能250日分位</div><div class="kpi-v num">${x.vp!=null?Math.round(x.vp*100)+'%':'-'}</div></div>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:8px;display:flex;justify-content:space-between">
+          <span>指数全称：${esc(x.full)}（${esc(x.code)}）</span><span>日期：${esc(x.date)}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('tab-indices').innerHTML = `<div class="acc-list">${cards}</div>`;
+}
+
+// 5. Tab 3: 自选股 56 只（搜索 + 筛选 + 排序 + 竖屏手风琴抽屉）
+let stQ = '', stCat = 'ALL', stJq = 'ALL', stSort = 'ts_desc';
+const stCats = ['ALL', ...Array.from(new Set(DATA.stocks.map(x=>x.ind).filter(Boolean)))];
+
+function initStocksUI(){
+  const pills = [
+    `<button type="button" class="pill on" data-sc="ALL">全部(${DATA.stocks.length})</button>`,
+    `<button type="button" class="pill bull" data-sc="__ALERT__">★ 今日提醒</button>`,
+    ...stCats.slice(1).map(c=>`<button type="button" class="pill" data-sc="${esc(c)}">${esc(c)}</button>`)
+  ].join('');
+  const jqPills = ['ALL','大寒','小寒','平','温','小暑','大暑'].map(lv=>
+    `<button type="button" class="pill ${lv==='ALL'?'on':''}" data-jq="${lv}">${lv==='ALL'?'全部节气':lv}</button>`
+  ).join('');
+  document.getElementById('tab-stocks').innerHTML = `
+    <div class="search-row">
+      <input type="search" id="st-search" class="search-in" placeholder="搜名称 / 代码 / 细分赛道…">
+      <select id="st-sort" class="sort-sel">
+        <option value="ts_desc">趋势分 ↓</option>
+        <option value="temp_desc">节气温度 ↓</option>
+        <option value="chg_desc">今日涨幅 ↓</option>
+        <option value="r20_desc">20日涨幅 ↓</option>
+        <option value="pe_asc">PE分位 ↑</option>
+      </select>
+    </div>
+    <div class="pills" id="st-cat-pills">${pills}</div>
+    <div class="pills" id="st-jq-pills">${jqPills}</div>
+    <div class="count-bar"><span id="st-cnt"></span><span>点击卡片展开指标详情</span></div>
+    <div class="acc-list" id="st-list"></div>`;
+
+  document.getElementById('st-search').addEventListener('input', e=>{ stQ=e.target.value.trim().toLowerCase(); renderStockList(); });
+  document.getElementById('st-sort').addEventListener('change', e=>{ stSort=e.target.value; renderStockList(); });
+  document.querySelectorAll('#st-cat-pills .pill').forEach(b=>b.addEventListener('click',()=>{
+    stCat=b.dataset.sc;
+    document.querySelectorAll('#st-cat-pills .pill').forEach(x=>x.classList.toggle('on',x===b));
+    renderStockList();
+  }));
+  document.querySelectorAll('#st-jq-pills .pill').forEach(b=>b.addEventListener('click',()=>{
+    stJq=b.dataset.jq;
+    document.querySelectorAll('#st-jq-pills .pill').forEach(x=>x.classList.toggle('on',x===b));
+    renderStockList();
+  }));
+  renderStockList();
+}
+
+function renderStockList(openCode){
+  let list = DATA.stocks.filter(x=>{
+    if(stCat==='__ALERT__' && !x.ak) return false;
+    if(stCat!=='ALL' && stCat!=='__ALERT__' && x.ind!==stCat) return false;
+    if(stJq!=='ALL' && x.jq!==stJq) return false;
+    if(stQ){
+      const hay = (x.code+' '+x.name+' '+x.ind+' '+x.sub+' '+(x.tags||[]).join(' ')).toLowerCase();
+      if(!hay.includes(stQ)) return false;
+    }
+    return true;
+  });
+  const sorters = {
+    ts_desc:(a,b)=>(b.ts??-999)-(a.ts??-999),
+    temp_desc:(a,b)=>(b.temp??-999)-(a.temp??-999),
+    chg_desc:(a,b)=>(b.chg??-9)-(a.chg??-9),
+    r20_desc:(a,b)=>(b.r20??-9)-(a.r20??-9),
+    pe_asc:(a,b)=>(a.pe_p??9)-(b.pe_p??9),
+  };
+  list.sort(sorters[stSort]||sorters.ts_desc);
+  document.getElementById('st-cnt').textContent = `显示 ${list.length} / ${DATA.stocks.length} 只`;
+  if(!list.length){
+    document.getElementById('st-list').innerHTML = '<div class="empty-box">当前筛选条件下暂无匹配股票</div>';
+    return;
+  }
+  document.getElementById('st-list').innerHTML = list.map(x=>{
+    const itemCls = (x.ak==='bull'?'is-bull':(x.ak==='bad'?'is-bad':'')) + (openCode===x.code?' open':'');
+    const aBadge = x.ak==='bull' ? '<span class="badge b-bull">★ 共振</span>' :
+                   x.ak==='bad' ? '<span class="badge b-red">⚠ 破位</span>' :
+                   (x.ak==='plain' ? `<span class="badge b-amber">${esc(x.at)}</span>` : '');
+    const tagsHtml = (x.rtags||[]).map(t=>{
+      const c = t[1]==='warn'?'b-red':(t[1]==='bull'?'b-bull':'b-muted');
+      return `<span class="badge ${c}">${esc(t[0])}</span>`;
+    }).join(' ');
+    const vtCls = x.vtier==='高波'?'b-red':(x.vtier==='低波'?'b-bull':'b-muted');
+    return `<div class="acc-item ${itemCls}" id="st-${esc(x.code)}">
+      <button type="button" class="acc-head" onclick="this.parentElement.classList.toggle('open')">
+        <div class="acc-r1">
+          <div class="acc-name">${esc(x.name)} <span class="acc-code">${esc(x.code)}</span> ${aBadge}</div>
+          <div class="acc-right"><span class="acc-chg num ${ud(x.chg)}">${fPct(x.chg)}</span><span class="acc-chev">▼</span></div>
+        </div>
+        <div class="acc-r2">
+          <span>${jqHtml(x.jq, x.temp)} · ${esc(x.tstate)} ${fScore(x.ts)}</span>
+          <span class="num">¥${fNum(x.close,2)} · 20日 <b class="${ud(x.r20)}">${fPct(x.r20,1)}</b></span>
+        </div>
+      </button>
+      <div class="acc-body">
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">
+          <span class="badge b-muted">${esc(x.ind)}${x.sub?' · '+esc(x.sub):''}</span>
+          ${x.combo?`<span class="badge b-blue">${esc(x.combo)}</span>`:''}
+          ${x.vtier?`<span class="badge ${vtCls}">${esc(x.vtier)}</span>`:''}
+          ${tagsHtml}
+        </div>
+        <div class="sec-lbl">均线与短中期走势</div>
+        <div class="kpi-grid cols3">
+          <div class="kpi"><div class="kpi-l">偏离 MA10</div><div class="kpi-v num ${ud(x.m10d)}">${fPct(x.m10d,1)}</div></div>
+          <div class="kpi"><div class="kpi-l">偏离 EMA20</div><div class="kpi-v num ${ud(x.e20d)}">${fPct(x.e20d,1)}</div></div>
+          <div class="kpi"><div class="kpi-l">偏离 MA60</div><div class="kpi-v num ${ud(x.m60d)}">${fPct(x.m60d,1)}</div></div>
+        </div>
+        <div class="sec-lbl">波动率与量价体检</div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-l">年化波动 / 日均ATR</div><div class="kpi-v num">${x.vol!=null?(x.vol*100).toFixed(1)+'%':'-'} <small class="muted">/ ${x.atr!=null?(x.atr*100).toFixed(1)+'%':'-'}</small></div></div>
+          <div class="kpi"><div class="kpi-l">量价结构</div><div class="kpi-v" style="font-size:12.5px">${esc(x.vp_d||'-')} · ${esc(x.vp_5||'-')}</div><div class="kpi-s">20日：${esc(x.vp_20||'-')}</div></div>
+        </div>
+        <div class="sec-lbl">估值分位与相对强弱</div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-l">扣非 PE / 5年分位</div><div class="kpi-v num">${fNum(x.kf_pe,1)} <small class="muted">(${x.pe_p!=null?Math.round(x.pe_p*100)+'%':'-'})</small></div><div class="kpi-s">PB ${fNum(x.pb,2)} (分位 ${x.pb_p!=null?Math.round(x.pb_p*100)+'%':'-'})</div></div>
+          <div class="kpi"><div class="kpi-l">20日相对超额</div><div class="kpi-v num ${ud(x.rs_b)}">${fPct(x.rs_b,1)}</div><div class="kpi-s">对${esc(x.bname||'行业')} ${fPct(x.rs_i,1)}</div></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// 6. Tab 4: 行业趋势强弱 + 宽基/风格 ETF 资金流
+function renderSector(){
+  const indRows = DATA.industries.map(x=>{
+    const pct = Math.min(100, Math.abs(x.ts||0));
+    const col = (x.ts||0)>=20 ? '#0f766e' : ((x.ts||0)<=-20 ? '#dc2626' : '#64748b');
+    return `<div style="padding:8px 0;border-bottom:1px dashed var(--line)">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+        <span><b>${esc(x.name)}</b> <small class="muted">${esc(x.tstate)}</small></span>
+        <span class="num"><b style="color:${col}">${fScore(x.ts)}</b> · <span class="${ud(x.chg)}">${fPct(x.chg)}</span></span>
+      </div>
+      <div class="bar-track" style="height:5px"><div class="bar-fill" style="width:${pct}%;background:${col}"></div></div>
+    </div>`;
+  }).join('');
+
+  const etfRows = DATA.etfs.map(g=>{
+    const f20 = g.f20, cls = f20==null?'':(f20>=0?'up':'dn');
+    return `<div class="kpi">
+      <div class="kpi-l">${esc(g.name)}</div>
+      <div class="kpi-v num ${cls}">${f20!=null?(f20>=0?'+':'')+f20.toFixed(1)+'亿':'-'}</div>
+      <div class="kpi-s">5日 ${g.f5!=null?(g.f5>=0?'+':'')+g.f5.toFixed(1)+'亿':'-'} · 60日 ${g.f60!=null?(g.f60>=0?'+':'')+g.f60.toFixed(1)+'亿':'-'}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('tab-sector').innerHTML = `
+  <div class="card">
+    <div class="card-h"><h2>行业对比指数趋势强弱</h2><small>按趋势分排序</small></div>
+    ${indRows}
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>主要宽基/风格 ETF 20日资金流</h2><small>单位：亿元</small></div>
+    <div class="kpi-grid">${etfRows}</div>
+  </div>`;
+}
+
+window.jumpItem = function(type, code){
+  if(type==='idx'){
+    switchTab('indices');
+    const el = document.getElementById('idx-'+code);
+    if(el){ el.classList.add('open'); el.scrollIntoView({behavior:'smooth',block:'center'}); }
+  } else {
+    stCat='ALL'; stJq='ALL'; stQ='';
+    document.getElementById('st-search').value='';
+    document.querySelectorAll('#st-cat-pills .pill').forEach(x=>x.classList.toggle('on',x.dataset.sc==='ALL'));
+    document.querySelectorAll('#st-jq-pills .pill').forEach(x=>x.classList.toggle('on',x.dataset.jq==='ALL'));
+    switchTab('stocks');
+    renderStockList(code);
+    const el = document.getElementById('st-'+code);
+    if(el) el.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+};
+
+window.filterStockByJq = function(lv){
+  stCat='ALL'; stJq=lv; stQ='';
+  document.getElementById('st-search').value='';
+  document.querySelectorAll('#st-cat-pills .pill').forEach(x=>x.classList.toggle('on',x.dataset.sc==='ALL'));
+  document.querySelectorAll('#st-jq-pills .pill').forEach(x=>x.classList.toggle('on',x.dataset.jq===lv));
+  switchTab('stocks');
+  renderStockList();
+};
+
+renderAlerts();
+renderIndices();
+initStocksUI();
+renderSector();
+</script>
+</body>
+</html>

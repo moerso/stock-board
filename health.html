@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="投研看板">
+<title>企业体检 · 移动看板</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f2f4f8;--card:#ffffff;--card2:#f8fafc;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;
+  --accent:#2563eb;--accent-bg:rgba(37,99,235,.10);
+  --up:#dc2626;--up-bg:#fef2f2;--dn:#16a34a;--dn-bg:#f0fdf4;
+  --bull:#0f766e;--bull-bg:#f0fdfa;--bull-bd:#5eead4;
+  --red:#b91c1c;--red-bg:#fef2f2;--red-bd:#fca5a5;
+  --amber:#b45309;--amber-bg:#fffbeb;--amber-bd:#fcd34d;
+  --blue:#1d4ed8;--blue-bg:#eff6ff;--blue-bd:#93c5fd;
+  --shadow:0 1px 4px rgba(15,23,42,.06);
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0b0f17;--card:#141b26;--card2:#1a2332;--ink:#f1f5f9;--muted:#94a3b8;--line:#263244;
+    --accent:#60a5fa;--accent-bg:rgba(96,165,250,.16);
+    --up:#f87171;--up-bg:rgba(248,113,113,.14);--dn:#4ade80;--dn-bg:rgba(74,222,128,.14);
+    --bull:#2dd4bf;--bull-bg:rgba(45,212,191,.13);--bull-bd:rgba(45,212,191,.35);
+    --red:#fca5a5;--red-bg:rgba(248,113,113,.14);--red-bd:rgba(248,113,113,.35);
+    --amber:#fcd34d;--amber-bg:rgba(251,191,36,.14);--amber-bd:rgba(251,191,36,.35);
+    --blue:#93c5fd;--blue-bg:rgba(96,165,250,.14);--blue-bd:rgba(96,165,250,.35);
+    --shadow:0 2px 8px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.45;overflow-x:hidden;max-width:100vw}
+body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+.num{font-variant-numeric:tabular-nums}
+.up{color:var(--up)!important}.dn{color:var(--dn)!important}.muted{color:var(--muted)!important}
+
+/* 顶部 App 标题栏 */
+.topbar{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--card) 92%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.topbar-in{max-width:680px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.topbar h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.topbar-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.priv-pill{font-size:11px;padding:3px 8px;border-radius:99px;background:var(--card2);
+  color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+
+.page-wrap{max-width:680px;margin:0 auto;padding:12px 12px 16px}
+
+/* 卡片 */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:13px 14px;margin-bottom:11px;box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.card-h h2{margin:0;font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
+.card-h small{font-size:11.5px;color:var(--muted);font-weight:500}
+
+/* 分段切换控件 */
+.seg-wrap{position:sticky;top:calc(54px + env(safe-area-inset-top));z-index:50;
+  background:var(--bg);padding:4px 0 10px;margin:0 -2px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--card2);
+  border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg-btn{appearance:none;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:600;
+  padding:8px 4px;border-radius:9px;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap}
+.seg-btn.on{background:var(--card);color:var(--accent);box-shadow:0 1px 4px rgba(15,23,42,.10)}
+
+/* 搜索框与横向滚动筛选胶囊 */
+.search-row{display:flex;gap:8px;margin-bottom:8px}
+.search-in{flex:1;min-width:0;appearance:none;border:1px solid var(--line);border-radius:10px;
+  background:var(--card);color:var(--ink);padding:9px 12px;font-size:14px;outline:none}
+.search-in:focus{border-color:var(--accent)}
+.sort-sel{appearance:none;border:1px solid var(--line);border-radius:10px;background:var(--card);
+  color:var(--ink);padding:8px 10px;font-size:12.5px;font-weight:600;max-width:128px}
+.pills{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;margin-bottom:6px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:0 0 auto;appearance:none;border:1px solid var(--line);background:var(--card);color:var(--muted);
+  border-radius:99px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.pill.bull.on{background:#0f766e;border-color:#0f766e}
+.pill.red.on{background:#dc2626;border-color:#dc2626}
+.pill.amber.on{background:#d97706;border-color:#d97706}
+
+/* 徽章与节气胶囊 */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:99px;
+  font-size:11px;font-weight:700;white-space:nowrap;line-height:1.4}
+.b-bull{background:var(--bull-bg);color:var(--bull);border:1px solid var(--bull-bd)}
+.b-red{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd)}
+.b-amber{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-bd)}
+.b-blue{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bd)}
+.b-muted{background:var(--card2);color:var(--muted);border:1px solid var(--line);font-weight:600}
+.jq-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:7px;
+  font-size:11.5px;font-weight:700;white-space:nowrap}
+
+/* 2列/3列竖屏指标宫格 */
+.kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kpi-grid.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpi{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.kpi-l{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-v{font-size:15px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-s{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 手风琴展开卡片列表 */
+.acc-list{display:flex;flex-direction:column;gap:9px}
+.acc-item{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  overflow:hidden;box-shadow:var(--shadow)}
+.acc-item.is-bull{border-color:var(--bull-bd);box-shadow:0 0 0 1px var(--bull-bd)}
+.acc-item.is-bad{border-color:var(--red-bd)}
+.acc-head{width:100%;appearance:none;border:0;background:transparent;color:inherit;text-align:left;
+  padding:12px 13px;cursor:pointer;display:block}
+.acc-r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.acc-name{font-size:15px;font-weight:700;display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
+.acc-code{font-size:11.5px;color:var(--muted);font-weight:500}
+.acc-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.acc-chg{font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.acc-r2{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;
+  font-size:12px;color:var(--muted);flex-wrap:wrap}
+.acc-chev{font-size:11px;color:var(--muted);transition:transform .18s}
+.acc-item.open .acc-chev{transform:rotate(180deg)}
+.acc-body{display:none;padding:0 13px 13px;border-top:1px dashed var(--line)}
+.acc-item.open .acc-body{display:block;padding-top:11px}
+
+/* 细分块标题 */
+.sec-lbl{font-size:11.5px;font-weight:700;color:var(--muted);margin:10px 0 6px;
+  display:flex;align-items:center;justify-content:space-between}
+.sec-lbl:first-child{margin-top:0}
+
+/* 进度条与堆叠条 */
+.bar-track{height:8px;border-radius:99px;background:var(--line);overflow:hidden;display:flex;margin-top:5px}
+.bar-fill{height:100%}
+.legend-row{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11.5px;color:var(--muted);margin-top:6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:0}
+
+/* 告警列表 */
+.flag-list{display:flex;flex-direction:column;gap:6px}
+.flag-row{padding:8px 10px;border-radius:9px;font-size:12px;line-height:1.5;border:1px solid var(--line)}
+.flag-row.red{background:var(--red-bg);border-color:var(--red-bd);color:var(--red)}
+.flag-row.amber{background:var(--amber-bg);border-color:var(--amber-bd);color:var(--amber)}
+.flag-row.blue{background:var(--blue-bg);border-color:var(--blue-bd);color:var(--blue)}
+.flag-row b{display:inline-block;margin-right:4px}
+
+/* 提醒条 */
+.alert-box{border-radius:12px;padding:11px 12px;border:1px solid var(--line);background:var(--card2);margin-bottom:10px}
+.alert-box.is-bull{background:var(--bull-bg);border-color:var(--bull-bd)}
+.alert-box.is-bad{background:var(--red-bg);border-color:var(--red-bd)}
+.alert-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  padding-bottom:7px;margin-bottom:7px;border-bottom:1px dashed var(--line)}
+.alert-chips{display:flex;flex-wrap:wrap;gap:6px}
+.achip{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:99px;
+  font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.achip.bull{background:var(--bull-bg);border-color:var(--bull-bd);color:var(--bull)}
+.achip.bad{background:var(--red-bg);border-color:var(--red-bd);color:var(--red)}
+
+/* SVG 图表容器 */
+.svg-card{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.svg-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12px}
+.svg-wrap svg{display:block;width:100%;height:auto}
+.mini-tabs{display:inline-flex;gap:4px}
+.mini-tab{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:7px;
+  padding:3px 8px;font-size:11.5px;font-weight:600;cursor:pointer}
+.mini-tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* 底部固定 App 导航栏 */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:80;
+  background:color-mix(in srgb,var(--card) 95%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-top:1px solid var(--line);padding:5px 8px calc(6px + env(safe-area-inset-bottom))}
+.bnav-in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.bnav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  text-decoration:none;color:var(--muted);font-size:11px;font-weight:600;padding:4px 0;border-radius:10px}
+.bnav a .ic{font-size:18px;line-height:1.1}
+.bnav a.on{color:var(--accent);background:var(--accent-bg)}
+
+.empty-box{text-align:center;padding:28px 12px;color:var(--muted);font-size:13px}
+.count-bar{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin:2px 2px 8px}
+.disclaimer{font-size:11px;color:var(--muted);text-align:center;line-height:1.6;margin-top:14px;padding:0 6px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div>
+      <h1>企业财报排雷体检</h1>
+      <div class="topbar-sub">更新 2027-01-01 15:48 · 覆盖 58 家公司</div>
+    </div>
+    <span class="priv-pill">公开脱敏版</span>
+  </div>
+</header>
+<main class="page-wrap">
+
+<div class="card">
+  <div class="card-h"><h2>企业财报体检总览</h2><small>估值日期 2026-12-31</small></div>
+  <div class="kpi-grid cols3">
+    <button type="button" class="kpi" style="text-align:left;cursor:pointer" onclick="setHealthLv('RED')"><div class="kpi-l">🔴 安全红线</div><div class="kpi-v num up">16 家</div></button>
+    <button type="button" class="kpi" style="text-align:left;cursor:pointer" onclick="setHealthLv('AMB')"><div class="kpi-l">🟨 经营提醒</div><div class="kpi-v num" style="color:var(--amber)">33 家</div></button>
+    <button type="button" class="kpi" style="text-align:left;cursor:pointer" onclick="setHealthLv('OK')"><div class="kpi-l">✅ 无红黄灯</div><div class="kpi-v num" style="color:var(--bull)">9 家</div></button>
+  </div>
+</div>
+<div class="card" style="padding-bottom:10px">
+  <div class="search-row">
+    <input type="search" id="hl-search" class="search-in" placeholder="搜公司名 / 代码 / 行业…">
+    <select id="hl-sort" class="sort-sel">
+      <option value="risk">风险优先</option>
+      <option value="kf_desc">扣非增速 ↓</option>
+      <option value="pe_asc">扣非PE ↑</option>
+      <option value="roe_desc">ROE ↓</option>
+      <option value="div_desc">股息率 ↓</option>
+    </select>
+  </div>
+  <div class="pills" id="hl-lv-pills">
+    <button type="button" class="pill on" data-lv="ALL">全部(58)</button>
+    <button type="button" class="pill red" data-lv="RED">🔴 红线(16)</button>
+    <button type="button" class="pill amber" data-lv="AMB">🟨 提醒(33)</button>
+    <button type="button" class="pill" data-lv="BVAL">🔵 估值提醒</button>
+    <button type="button" class="pill bull" data-lv="OK">✅ 绿灯(9)</button>
+  </div>
+  <div class="pills" id="hl-ind-pills"></div>
+  <div class="count-bar"><span id="hl-cnt"></span><span>点击公司展开排雷与财报指标</span></div>
+</div>
+<div class="acc-list" id="hl-list"></div>
+
+<p class="disclaimer">公开市场数据与模型客观展示，不含个人账户与资金数据，不构成任何投资建议。</p>
+</main>
+<nav class="bnav" aria-label="主导航"><div class="bnav-in"><a href="./index.html" class=""><span class="ic">🏠</span><span>首页</span></a><a href="./stock.html" class=""><span class="ic">📈</span><span>股市</span></a><a href="./bond.html" class=""><span class="ic">🛡️</span><span>债市</span></a><a href="./health.html" class="on"><span class="ic">🩺</span><span>体检</span></a></div></nav>
+<script>
+const HDATA = {"val_date":"2026-12-31","cn10y":0.015641,"comps":[{"code":"603986","name":"兆易创新","ind":"芯片半导体","sub":"存储","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：营收+197.1%、归母+921.5%、扣非+805.3%、现金流+463.8%"},{"level":"amber","tag":"研发投入偏低","detail":"2026Q3 芯片设计研发费用率=5.9%（<8%）"},{"level":"blue","tag":"芯片库存周期(盯存储价/稼动率)","detail":"半导体兼具强库存周期与成长属性，须同步跟踪存储合约价、晶圆与封测稼动率"}],"rev_y":1.971086,"np_y":9.215475,"kf_y":8.052557,"gm":0.662247,"gm_d":0.276364,"kf_r":0.852542,"ocf_r":0.914907,"debt":0.120216,"kf_ttm":9861025282.67,"eq_ok":true,"kf_ok":true,"mcap":137147713408.14,"kf_pe":13.908,"pe_p":0.0017,"pb":1.785,"pb_p":0.0017,"roe":0.128351,"div":null,"fcf":0.063574},{"code":"600519","name":"贵州茅台","ind":"红利现金牛","sub":"消费现金牛","is_bank":false,"per":"2026Q3","red":false,"amb":false,"blu":true,"bval":false,"flags":[{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：现金流+120.1%"}],"rev_y":0.019595,"np_y":-0.002465,"kf_y":-0.005501,"gm":0.895811,"gm_d":-0.017123,"kf_r":0.997788,"ocf_r":1.303898,"debt":0.119016,"kf_ttm":81937315823.23,"eq_ok":true,"kf_ok":true,"mcap":1960127950368.0,"kf_pe":23.922,"pe_p":0.4715,"pb":7.227,"pb_p":0.2362,"roe":0.302123,"div":0.033151,"fcf":0.053614},{"code":"300750","name":"宁德时代","ind":"新能源","sub":"动力/储能电池","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"毛利率压缩","detail":"2026Q3 毛利率同比-2.59个百分点"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：营收+56.2%"},{"level":"amber","tag":"原件待核对","detail":"未找到：股东人数"},{"level":"blue","tag":"新能源(盯锂价/装机/出海)","detail":"新能源龙头须同步跟踪锂价/排产、动力+储能+整车/电网出货及海外政策"}],"rev_y":0.561926,"np_y":0.316024,"kf_y":0.326841,"gm":0.227175,"gm_d":-0.025923,"kf_r":0.896881,"ocf_r":0.954989,"debt":0.642304,"kf_ttm":78764421000.0,"eq_ok":true,"kf_ok":true,"mcap":993794415062.22,"kf_pe":12.617,"pe_p":0.019,"pb":2.569,"pb_p":0.019,"roe":0.203588,"div":null,"fcf":0.060134},{"code":"601138","name":"工业富联","ind":"服务器与精密制造","sub":"AI整机/精密制造","is_bank":false,"per":"2026Q3","red":true,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=8.0%（<70%，关注回款与存货）"},{"level":"amber","tag":"单季现金流为负","detail":"2026Q3 单季经营现金流=-41.76亿"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：营收+55.9%、归母+79.5%、扣非+82.2%"},{"level":"red","tag":"垫资现金流恶化","detail":"2026Q3 净现比=8.0%（<30%）且自由现金流=-86.90亿，整机/物料垫资失血风险"},{"level":"blue","tag":"硬件制造(盯出货/汇率/大客户)","detail":"薄毛利大盘制造对AI服务器出货节奏、核心大客户份额及美元汇率高度敏感"}],"rev_y":0.55881,"np_y":0.795483,"kf_y":0.821517,"gm":0.070862,"gm_d":0.003229,"kf_r":0.977073,"ocf_r":0.079644,"debt":0.670869,"kf_ttm":51979959000.0,"eq_ok":true,"kf_ok":true,"mcap":706052803464.72,"kf_pe":13.583,"pe_p":0.27,"pb":3.705,"pb_p":0.678,"roe":0.272753,"div":null,"fcf":-0.012308},{"code":"000338","name":"潍柴动力","ind":"机械装备","sub":"重卡动力","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"单季现金流为负","detail":"2026Q3 单季经营现金流=-11.01亿"},{"level":"blue","tag":"制造周期(盯开工/出口)","detail":"工程机械/重卡主机龙头受国内开工与海外出口周期共振影响，须盯月度销量与海外毛利"}],"rev_y":0.062149,"np_y":0.200614,"kf_y":0.171007,"gm":0.219189,"gm_d":9.9e-05,"kf_r":0.876163,"ocf_r":0.961531,"debt":0.641046,"kf_ttm":11025463134.7,"eq_ok":true,"kf_ok":true,"mcap":168570704315.71,"kf_pe":15.289,"pe_p":0.3642,"pb":1.793,"pb_p":0.7647,"roe":0.117277,"div":null,"fcf":0.109394},{"code":"603993","name":"洛阳钼业","ind":"有色金属","sub":"铜多金属","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=56.1%（<70%，关注回款与存货）"},{"level":"amber","tag":"单季现金流为负","detail":"2026Q3 单季经营现金流=-28.62亿"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：归母+68.2%、扣非+60.5%"},{"level":"blue","tag":"强周期资源(盯金属价/勿低PE抄底)","detail":"有色盈利高度随铜/金/稀土现货价波动，低PE往往对应周期景气顶点，严禁按低PE抄底"}],"rev_y":0.424821,"np_y":0.682079,"kf_y":0.605246,"gm":0.224027,"gm_d":0.004387,"kf_r":0.971517,"ocf_r":0.560879,"debt":0.533482,"kf_ttm":29205679796.44,"eq_ok":true,"kf_ok":true,"mcap":286255870154.88,"kf_pe":9.801,"pe_p":0.0314,"pb":3.031,"pb_p":0.6879,"roe":0.308246,"div":null,"fcf":null},{"code":"600584","name":"长电科技","ind":"芯片半导体","sub":"高端封测","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：归母+69.6%、扣非+99.2%"},{"level":"amber","tag":"跨期骤变","detail":"2026Q2股东人数847505户，是2026Q1320364户的2.65倍，原文如此"},{"level":"amber","tag":"扩产吞钱偏重","detail":"CapEx/OCF=206.0%，自由现金流=-55.73亿（重资产扩产或备货期现金流承压）"},{"level":"blue","tag":"芯片库存周期(盯存储价/稼动率)","detail":"半导体兼具强库存周期与成长属性，须同步跟踪存储合约价、晶圆与封测稼动率"}],"rev_y":0.079646,"np_y":0.695768,"kf_y":0.991744,"gm":0.160081,"gm_d":0.022648,"kf_r":0.965096,"ocf_r":2.658648,"debt":0.483937,"kf_ttm":2146679444.5,"eq_ok":true,"kf_ok":true,"mcap":90079129453.8,"kf_pe":41.962,"pe_p":0.6334,"pb":3.05,"pb_p":0.8679,"roe":0.072682,"div":null,"fcf":-0.061863},{"code":"600031","name":"三一重工","ind":"机械装备","sub":"工程机械","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"增收不增利","detail":"2026Q3 营收同比+18.8%，但扣非同比-5.4%"},{"level":"amber","tag":"跨期骤变","detail":"2025Q3按利润÷每股收益反推的股本偏离中位数超过8%"},{"level":"blue","tag":"制造周期(盯开工/出口)","detail":"工程机械/重卡主机龙头受国内开工与海外出口周期共振影响，须盯月度销量与海外毛利"}],"rev_y":0.188143,"np_y":0.12176,"kf_y":-0.053759,"gm":0.279886,"gm_d":0.003724,"kf_r":0.840063,"ocf_r":1.55101,"debt":0.487144,"kf_ttm":7839190000.0,"eq_ok":true,"kf_ok":true,"mcap":177095785456.62,"kf_pe":22.591,"pe_p":0.1718,"pb":1.879,"pb_p":0.204,"roe":0.083175,"div":null,"fcf":0.086399},{"code":"688235","name":"百济神州","ind":"创新药","sub":"全球化Biotech","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":true,"flags":[{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：归母+431.8%、扣非+474.4%、现金流+76.8%"},{"level":"amber","tag":"原件待核对","detail":"未找到：股东人数"},{"level":"blue","tag":"科创板·仅观察","detail":"A股科创板个股无交易权限，仅作创新药行业标杆观察，实战可辅看创新药ETF"},{"level":"blue","tag":"高估值提醒","detail":"扣非PE-TTM=73.0x（>50x，高预期定价，须紧盯核心管线放量与出海节奏）"}],"rev_y":0.268093,"np_y":4.318055,"kf_y":4.743544,"gm":0.895867,"gm_d":0.030727,"kf_r":0.919574,"ocf_r":1.250275,"debt":0.407589,"kf_ttm":6018475000.0,"eq_ok":true,"kf_ok":true,"mcap":439242819548.8,"kf_pe":72.982,"pe_p":0.0957,"pb":11.124,"pb_p":0.6862,"roe":0.152418,"div":null,"fcf":0.036221},{"code":"600276","name":"恒瑞医药","ind":"创新药","sub":"主板创新药","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":false,"bval":false,"flags":[{"level":"amber","tag":"跨期骤变","detail":"2025Q2按利润÷每股收益反推的股本偏离中位数超过8%"}],"rev_y":0.052643,"np_y":0.203825,"kf_y":0.116975,"gm":0.867843,"gm_d":0.005648,"kf_r":0.901747,"ocf_r":1.132918,"debt":0.122292,"kf_ttm":8067218121.99,"eq_ok":true,"kf_ok":true,"mcap":294293442413.16,"kf_pe":36.48,"pe_p":0.005,"pb":4.405,"pb_p":0.0058,"roe":0.120741,"div":null,"fcf":0.02056},{"code":"600919","name":"江苏银行","ind":"银行","sub":"城商行","is_bank":true,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：现金流+139.7%"},{"level":"amber","tag":"投资收益依赖偏高","detail":"2026Q3 投资及公允价值收益占营收=20.2%（>20%，持续性存疑）"}],"rev_y":0.132413,"np_y":0.082139,"kf_y":0.080288,"gm":null,"gm_d":null,"kf_r":0.99558,"ocf_r":6.440039,"debt":0.93322,"kf_ttm":36873511000.0,"eq_ok":true,"kf_ok":null,"mcap":247926393495.13,"kf_pe":6.724,"pe_p":0.9703,"pb":0.881,"pb_p":0.967,"roe":0.101988,"div":0.041754,"fcf":null},{"code":"002142","name":"宁波银行","ind":"银行","sub":"城商行","is_bank":true,"per":"2026Q3","red":false,"amb":false,"blu":false,"bval":false,"flags":[],"rev_y":0.113431,"np_y":0.120472,"kf_y":0.121049,"gm":null,"gm_d":null,"kf_r":1.002744,"ocf_r":5.746352,"debt":0.929852,"kf_ttm":32157000000.0,"eq_ok":true,"kf_ok":true,"mcap":237729268512.0,"kf_pe":7.393,"pe_p":0.7002,"pb":0.97,"pb_p":0.64,"roe":0.112452,"div":0.033333,"fcf":null},{"code":"600926","name":"杭州银行","ind":"银行","sub":"城商行","is_bank":true,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：现金流-71.5%"},{"level":"amber","tag":"跨期骤变","detail":"2024Y按利润÷每股收益反推的股本偏离中位数超过8%；2025Q1按利润÷每股收益反推的股本偏离中位数超过8%"},{"level":"amber","tag":"关注率连升","detail":"关注类贷款率连续上升：2026Q1 0.47% → 2026Q2 0.49% → 2026Q3 0.50%"},{"level":"amber","tag":"拨备安全垫连降","detail":"拨备覆盖率与拨贷比连续2期同步下降（最新 2026Q3：470.9% / 3.58%）"}],"rev_y":0.055011,"np_y":0.097602,"kf_y":0.105839,"gm":null,"gm_d":null,"kf_r":0.998899,"ocf_r":1.352341,"debt":0.931196,"kf_ttm":20500232000.0,"eq_ok":true,"kf_ok":true,"mcap":131786866322.64,"kf_pe":6.429,"pe_p":0.7374,"pb":0.915,"pb_p":0.7382,"roe":0.117748,"div":0.036304,"fcf":null},{"code":"601398","name":"工商银行","ind":"银行","sub":"国有大行","is_bank":true,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":true,"flags":[{"level":"amber","tag":"关注率连升","detail":"关注类贷款率连续上升：2025Q2 1.91% → 2025Y 1.95% → 2026Q2 1.97%"},{"level":"blue","tag":"股息利差<2pct","detail":"年度股息率减10Y国债利差=+1.92pct（<2pct安全垫）"}],"rev_y":0.08737,"np_y":0.058287,"kf_y":0.057616,"gm":null,"gm_d":null,"kf_r":0.9975,"ocf_r":5.407681,"debt":0.923903,"kf_ttm":383648000000.0,"eq_ok":true,"kf_ok":true,"mcap":3265897544607.7,"kf_pe":8.513,"pe_p":0.995,"pb":0.815,"pb_p":0.995,"roe":0.087777,"div":0.034865,"fcf":null},{"code":"601939","name":"建设银行","ind":"银行","sub":"国有大行","is_bank":true,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":true,"flags":[{"level":"amber","tag":"原件待核对","detail":"未找到：营业成本、股东人数、基本每股收益"},{"level":"blue","tag":"股息利差<2pct","detail":"年度股息率减10Y国债利差=+1.77pct（<2pct安全垫）"}],"rev_y":0.113712,"np_y":0.066463,"kf_y":0.062615,"gm":null,"gm_d":null,"kf_r":0.989769,"ocf_r":4.586032,"debt":0.918535,"kf_ttm":354858000000.0,"eq_ok":true,"kf_ok":true,"mcap":3050260447811.94,"kf_pe":8.596,"pe_p":0.9612,"pb":0.83,"pb_p":0.9686,"roe":0.089935,"div":0.033336,"fcf":null},{"code":"601288","name":"农业银行","ind":"银行","sub":"国有大行","is_bank":true,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":true,"flags":[{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：现金流-60.2%"},{"level":"blue","tag":"普通股PB口径差异","detail":"总市值/普通股净资产(0.99)与现价/BVPS(0.94@2026Q2)差超3%"},{"level":"amber","tag":"拨备安全垫连降","detail":"拨备覆盖率与拨贷比连续2期同步下降（最新 2026Q3：289.1% / 3.56%）"},{"level":"blue","tag":"股息利差<2pct","detail":"年度股息率减10Y国债利差=+1.67pct（<2pct安全垫）"}],"rev_y":0.123324,"np_y":0.071027,"kf_y":0.07695,"gm":null,"gm_d":null,"kf_r":1.005411,"ocf_r":3.426796,"debt":0.934899,"kf_ttm":308359000000.0,"eq_ok":true,"kf_ok":true,"mcap":2856850200901.88,"kf_pe":9.265,"pe_p":0.9637,"pb":0.986,"pb_p":0.9653,"roe":0.091052,"div":0.032319,"fcf":null},{"code":"600036","name":"招商银行","ind":"银行","sub":"股份行","is_bank":true,"per":"2026Q3","red":false,"amb":true,"blu":false,"bval":false,"flags":[{"level":"amber","tag":"原件待核对","detail":"未找到：营业成本、股东人数、资产总计、负债合计"},{"level":"amber","tag":"关注率连升","detail":"关注类贷款率连续上升：2026Q1 1.48% → 2026Q2 1.53% → 2026Q3 1.59%"}],"rev_y":0.053425,"np_y":0.023767,"kf_y":0.023379,"gm":null,"gm_d":null,"kf_r":0.998901,"ocf_r":1.255091,"debt":null,"kf_ttm":152665000000.0,"eq_ok":true,"kf_ok":true,"mcap":1131110075204.85,"kf_pe":7.409,"pe_p":0.8167,"pb":0.957,"pb_p":0.4732,"roe":0.110468,"div":0.04495,"fcf":null},{"code":"601998","name":"中信银行","ind":"银行","sub":"股份行","is_bank":true,"per":"2026Q3","red":true,"amb":true,"blu":true,"bval":true,"flags":[{"level":"red","tag":"资本缓冲偏薄","detail":"2026Q3 核心一级=9.43%（低于股份行警戒线9.5%）"},{"level":"amber","tag":"关注率连升","detail":"关注类贷款率连续上升：2026Q1 1.63% → 2026Q2 1.68% → 2026Q3 1.74%"},{"level":"blue","tag":"普通股ROE<10%","detail":"普通股口径ROE=9.3%（<10%复利门槛）"}],"rev_y":0.038589,"np_y":0.035624,"kf_y":null,"gm":null,"gm_d":null,"kf_r":0.971533,"ocf_r":5.487042,"debt":0.913055,"kf_ttm":69619000000.0,"eq_ok":true,"kf_ok":null,"mcap":539758073960.8,"kf_pe":7.753,"pe_p":0.9975,"pb":0.712,"pb_p":0.9975,"roe":0.078798,"div":0.039278,"fcf":null},{"code":"601166","name":"兴业银行","ind":"银行","sub":"股份行","is_bank":true,"per":"2026Q3","red":false,"amb":false,"blu":true,"bval":true,"flags":[{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：现金流-261.3%"},{"level":"blue","tag":"普通股ROE<10%","detail":"普通股口径ROE=9.4%（<10%复利门槛）"}],"rev_y":0.002158,"np_y":-0.037918,"kf_y":-0.042084,"gm":null,"gm_d":null,"kf_r":0.99163,"ocf_r":-5.391475,"debt":0.913395,"kf_ttm":74420000000.0,"eq_ok":true,"kf_ok":true,"mcap":427701494879.65,"kf_pe":5.747,"pe_p":0.8662,"pb":0.503,"pb_p":0.4352,"roe":0.077236,"div":0.052746,"fcf":null},{"code":"002448","name":"中原内配","ind":"机械装备","sub":"精密零部件","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=62.8%（<70%，关注回款与存货）"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：现金流+141.6%"}],"rev_y":0.269643,"np_y":0.469071,"kf_y":0.258784,"gm":0.275516,"gm_d":-0.003314,"kf_r":0.836897,"ocf_r":0.627617,"debt":0.348145,"kf_ttm":478087165.94,"eq_ok":true,"kf_ok":true,"mcap":6133808328.14,"kf_pe":12.83,"pe_p":0.0875,"pb":1.507,"pb_p":0.7415,"roe":0.117462,"div":null,"fcf":0.041742},{"code":"603019","name":"中科曙光","ind":"服务器与精密制造","sub":"国产算力/ICT","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=15.4%（<70%，关注回款与存货）"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：归母+78.5%、扣非+105.0%"},{"level":"amber","tag":"存货占比偏高","detail":"2026Q3 存货/年化营收=49.5%（>25%，GPU/核心物料天量备货垫资）"},{"level":"blue","tag":"参股海光不并表","detail":"中科曙光参股海光信息按权益法核算不并表，表观营收与PE不可与纯整机厂直接横向对比"},{"level":"blue","tag":"硬件制造(盯出货/汇率/大客户)","detail":"薄毛利大盘制造对AI服务器出货节奏、核心大客户份额及美元汇率高度敏感"}],"rev_y":0.387549,"np_y":0.785054,"kf_y":1.050248,"gm":0.27256,"gm_d":0.028027,"kf_r":0.900355,"ocf_r":0.154288,"debt":0.544489,"kf_ttm":2633085333.24,"eq_ok":true,"kf_ok":true,"mcap":120666545403.56,"kf_pe":45.827,"pe_p":0.4864,"pb":5.069,"pb_p":0.7126,"roe":0.109771,"div":null,"fcf":0.011192},{"code":"002472","name":"双环传动","ind":"人形机器人","sub":"精密传动","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"在建工程偏高","detail":"2026Q3 在建工程/固定资产=46.3%（>30%，扩产待转固未来折旧压力爬坡）"},{"level":"amber","tag":"应收占用偏高","detail":"2026Q3 应收账款/年化营收=31.0%（>28%，下游整车/客户账期偏长）"},{"level":"blue","tag":"人形机器人(防张冠李戴/盯定点)","detail":"当前报表底盘仍以汽零/热管理/工控/齿轮等既有主业为主，严防把送样叙事误当并表收入，须盯主业现金流兜底与头部定点量产"}],"rev_y":0.100827,"np_y":0.024042,"kf_y":-0.002205,"gm":0.267692,"gm_d":-0.002146,"kf_r":0.918816,"ocf_r":1.550581,"debt":0.472168,"kf_ttm":1202492049.16,"eq_ok":true,"kf_ok":true,"mcap":50056364081.88,"kf_pe":41.627,"pe_p":0.7135,"pb":4.695,"pb_p":0.9472,"roe":0.112776,"div":null,"fcf":0.011054},{"code":"002155","name":"湖南黄金","ind":"有色金属","sub":"黄金","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=44.4%（<70%，关注回款与存货）"},{"level":"amber","tag":"跨期骤变","detail":"2025Q1按利润÷每股收益反推的股本偏离中位数超过8%"},{"level":"blue","tag":"强周期资源(盯金属价/勿低PE抄底)","detail":"有色盈利高度随铜/金/稀土现货价波动，低PE往往对应周期景气顶点，严禁按低PE抄底"}],"rev_y":-0.044267,"np_y":0.128683,"kf_y":0.103939,"gm":0.060321,"gm_d":0.00745,"kf_r":1.002228,"ocf_r":0.444035,"debt":0.152072,"kf_ttm":1636477750.08,"eq_ok":true,"kf_ok":true,"mcap":27596422240.56,"kf_pe":16.863,"pe_p":0.0132,"pb":3.133,"pb_p":0.5252,"roe":0.185789,"div":null,"fcf":0.028192},{"code":"600900","name":"长江电力","ind":"红利现金牛","sub":"公用类债","is_bank":false,"per":"2026Q3","red":false,"amb":false,"blu":false,"bval":false,"flags":[],"rev_y":-0.040843,"np_y":-0.065586,"kf_y":-0.065342,"gm":0.612547,"gm_d":-0.012225,"kf_r":1.000745,"ocf_r":1.531406,"debt":0.570149,"kf_ttm":31602491113.03,"eq_ok":true,"kf_ok":true,"mcap":762674346207.72,"kf_pe":24.133,"pe_p":0.7457,"pb":3.339,"pb_p":0.8481,"roe":0.138369,"div":0.032082,"fcf":0.054867},{"code":"000938","name":"紫光股份","ind":"服务器与精密制造","sub":"国产算力/ICT","is_bank":false,"per":"2026Q3","red":true,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=-309.3%（<70%，关注回款与存货）"},{"level":"amber","tag":"单季现金流为负","detail":"2026Q3 单季经营现金流=-43.67亿"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：归母+97.5%、扣非+68.3%、现金流-3249.0%"},{"level":"red","tag":"垫资现金流恶化","detail":"2026Q3 净现比=-309.3%（<30%）且自由现金流=-60.50亿，整机/物料垫资失血风险"},{"level":"amber","tag":"存货占比偏高","detail":"2026Q3 存货/年化营收=49.0%（>25%，GPU/核心物料天量备货垫资）"},{"level":"amber","tag":"有息负债率偏高","detail":"2026Q3 有息负债/总资产=26.6%（>25%，垫资扩张推高带息杠杆）"},{"level":"blue","tag":"硬件制造(盯出货/汇率/大客户)","detail":"薄毛利大盘制造对AI服务器出货节奏、核心大客户份额及美元汇率高度敏感"}],"rev_y":0.321178,"np_y":0.975263,"kf_y":0.682548,"gm":0.123027,"gm_d":-0.01417,"kf_r":0.885851,"ocf_r":-3.092661,"debt":0.842509,"kf_ttm":2631150738.56,"eq_ok":true,"kf_ok":true,"mcap":79796228484.6,"kf_pe":30.328,"pe_p":0.2543,"pb":4.316,"pb_p":0.5954,"roe":0.142323,"div":null,"fcf":-0.075815},{"code":"000876","name":"新希望","ind":"农业养殖","sub":"饲料+养殖","is_bank":false,"per":"2026Q3","red":true,"amb":true,"blu":true,"bval":false,"flags":[{"level":"red","tag":"归母亏损","detail":"2026Q3 归母净利润为负(-25.68亿)"},{"level":"amber","tag":"增收不增利","detail":"2026Q3 营收同比+8.9%，但扣非同比-455.8%"},{"level":"amber","tag":"毛利率压缩","detail":"2026Q3 毛利率同比-2.73个百分点"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：归母-437.9%、扣非-455.8%、现金流-66.8%"},{"level":"amber","tag":"跨期骤变","detail":"2025Y归母净利润小于2025Q3，累计列可能抄错；2025Y归母扣非净利润小于2025Q3，累计列可能抄错；2026Q2归母净利润小于2026Q1，累计列可能抄错；2026Q3归母净利润小于2026Q2，累计列可能抄错；2026Q2归母扣非净利润小于2026Q1，累计列可能抄错；2026Q3归母扣非净利润小于2026Q2，累计列可能抄错；2025Q3按利润÷每股收益反推的股本偏离中位数超过8%"},{"level":"red","tag":"现金短债比<1x","detail":"2026Q3 广义现金/短期有息负债=0.52x（<1.0x，短期债务滚续压力大，猪周期寒冬核心生死线）"},{"level":"red","tag":"负债率超红线","detail":"2026Q3 资产负债率=69.7%（>65%，高杠杆抗寒能力偏弱）"},{"level":"blue","tag":"强猪周期(盯猪价/成本)","detail":"生猪养殖盈利随猪价剧烈波动，低PE常对应周期高点，须主看PB分位、完全成本与现金短债比"}],"rev_y":0.089366,"np_y":-4.379003,"kf_y":-4.558333,"gm":0.046528,"gm_d":-0.027288,"kf_r":null,"ocf_r":null,"debt":0.697082,"kf_ttm":-4744099112.72,"eq_ok":true,"kf_ok":true,"mcap":31757705644.8,"kf_pe":null,"pe_p":null,"pb":1.628,"pb_p":0.014,"roe":-0.214547,"div":null,"fcf":0.051819},{"code":"002714","name":"牧原股份","ind":"农业养殖","sub":"自繁自养龙头","is_bank":false,"per":"2026Q3","red":true,"amb":true,"blu":true,"bval":false,"flags":[{"level":"red","tag":"归母亏损","detail":"2026Q3 归母净利润为负(-93.19亿)"},{"level":"amber","tag":"毛利率压缩","detail":"2026Q3 毛利率同比-20.96个百分点"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：归母-163.1%、扣非-158.9%、现金流-89.6%"},{"level":"amber","tag":"跨期骤变","detail":"2026Q2归母净利润小于2026Q1，累计列可能抄错；2026Q3归母净利润小于2026Q2，累计列可能抄错；2026Q2归母扣非净利润小于2026Q1，累计列可能抄错；2026Q3归母扣非净利润小于2026Q2，累计列可能抄错"},{"level":"red","tag":"现金短债比<1x","detail":"2026Q3 广义现金/短期有息负债=0.36x（<1.0x，短期债务滚续压力大，猪周期寒冬核心生死线）"},{"level":"amber","tag":"负债率偏高","detail":"2026Q3 资产负债率=55.9%（55%~65%，持续关注去杠杆进度）"},{"level":"amber","tag":"毛利率转负","detail":"2026Q3 毛利率=-2.2%（<0%，处于周期深度亏损磨底期）"},{"level":"amber","tag":"重度扩产耗血","detail":"CapEx/OCF=245.8%，自由现金流=-65.01亿（下行周期须盯资本开支收缩纪律）"},{"level":"blue","tag":"强猪周期(盯猪价/成本)","detail":"生猪养殖盈利随猪价剧烈波动，低PE常对应周期高点，须主看PB分位、完全成本与现金短债比"}],"rev_y":-0.17524,"np_y":-1.630544,"kf_y":-1.588538,"gm":-0.022375,"gm_d":-0.209641,"kf_r":null,"ocf_r":null,"debt":0.558895,"kf_ttm":-8591655125.35,"eq_ok":true,"kf_ok":true,"mcap":241599889254.15,"kf_pe":null,"pe_p":null,"pb":3.158,"pb_p":0.2618,"roe":-0.110834,"div":null,"fcf":-0.026907},{"code":"002463","name":"沪电股份","ind":"光模块与PCB","sub":"AI PCB","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=48.1%（<70%，关注回款与存货）"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：营收+71.9%、归母+106.9%、扣非+104.5%"},{"level":"amber","tag":"应收压款偏高","detail":"2026Q3 应收账款/年化营收=31.2%（>28%，关注海外云厂大客户账期）"},{"level":"amber","tag":"扩产转固压力","detail":"2026Q3 在建工程/固定资产=39.1%（>30%，高速扩产待转固，关注未来折旧爬坡）"},{"level":"blue","tag":"AI算力周期(盯北美云厂CapEx)","detail":"高度依赖北美云厂AI资本开支与800G/1.6T迭代节奏，警惕景气顶点低PE估值陷阱"}],"rev_y":0.718825,"np_y":1.068703,"kf_y":1.045339,"gm":0.408951,"gm_d":0.054923,"kf_r":0.973718,"ocf_r":0.480946,"debt":0.524997,"kf_ttm":6558334266.0,"eq_ok":true,"kf_ok":true,"mcap":130922773992.0,"kf_pe":19.963,"pe_p":0.0504,"pb":6.377,"pb_p":0.5904,"roe":0.319431,"div":null,"fcf":-0.020557},{"code":"600176","name":"中国巨石","ind":"新材料","sub":"玻纤复材","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":true,"flags":[{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：归母+108.2%、扣非+103.4%、现金流+85.4%"},{"level":"amber","tag":"跨期骤变","detail":"2026Q2股东人数408757户，是2026Q1115266户的3.55倍，原文如此"},{"level":"blue","tag":"PB5年分位>80%","detail":"当前PB处近5年81%分位（>80%，高景气筹码偏热提醒）"},{"level":"blue","tag":"周期材料(盯产能/报价)","detail":"玻纤/高端电子布属重资本周期材料，景气高位易引发行业扩产，须盯产能投放与产品报价"}],"rev_y":0.300191,"np_y":1.081544,"kf_y":1.033882,"gm":0.456224,"gm_d":0.131998,"kf_r":0.993969,"ocf_r":0.740228,"debt":0.412763,"kf_ttm":6182585898.01,"eq_ok":true,"kf_ok":true,"mcap":103441053051.52,"kf_pe":16.731,"pe_p":0.5244,"pb":3.016,"pb_p":0.8142,"roe":0.180286,"div":null,"fcf":0.020497},{"code":"603256","name":"宏和科技","ind":"新材料","sub":"电子布/覆铜板","is_bank":false,"per":"2026Q3","red":true,"amb":true,"blu":true,"bval":false,"flags":[{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：营收+131.6%、归母+435.6%、扣非+476.1%、现金流+267.8%"},{"level":"amber","tag":"跨期骤变","detail":"2025Q1按利润÷每股收益反推的股本偏离中位数超过8%；2025Q2按利润÷每股收益反推的股本偏离中位数超过8%"},{"level":"red","tag":"扩产失血(CapEx>OCF)","detail":"CapEx/OCF=448%（>100%）且自由现金流=-26.54亿，重资本扩张期现金流承压"},{"level":"amber","tag":"有息负债率偏高","detail":"2026Q3 有息负债/总资产=33.7%（>30%，扩产期带息杠杆偏重）"},{"level":"blue","tag":"周期材料(盯产能/报价)","detail":"玻纤/高端电子布属重资本周期材料，景气高位易引发行业扩产，须盯产能投放与产品报价"}],"rev_y":1.316477,"np_y":4.35628,"kf_y":4.761217,"gm":0.617529,"gm_d":0.291321,"kf_r":1.008616,"ocf_r":0.866891,"debt":0.554203,"kf_ttm":815412465.9,"eq_ok":true,"kf_ok":true,"mcap":57115588137.3,"kf_pe":70.045,"pe_p":0.2311,"pb":17.238,"pb_p":0.7341,"roe":0.246101,"div":null,"fcf":-0.04647},{"code":"600259","name":"中稀有色","ind":"有色金属","sub":"稀土","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=-79.4%（<70%，关注回款与存货）"},{"level":"amber","tag":"单季现金流为负","detail":"2026Q3 单季经营现金流=-4.20亿"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：归母+489.2%、扣非+360.1%、现金流-295.0%"},{"level":"amber","tag":"跨期骤变","detail":"2025Y归母净利润小于2025Q3，累计列可能抄错"},{"level":"amber","tag":"扩产吞钱偏重","detail":"CapEx/OCF=763.8%，自由现金流=-1.63亿（矿山并购/建矿资本开支偏重）"},{"level":"amber","tag":"在建工程偏高","detail":"2026Q3 在建工程/固定资产=34.9%（>30%，大型矿山待投产与转固折旧压力）"},{"level":"amber","tag":"存货占比偏高","detail":"2026Q3 存货/年化营收=42.5%（>25%，关注金属价格下行跌价敞口）"},{"level":"blue","tag":"强周期资源(盯金属价/勿低PE抄底)","detail":"有色盈利高度随铜/金/稀土现货价波动，低PE往往对应周期景气顶点，严禁按低PE抄底"}],"rev_y":-0.204708,"np_y":4.892377,"kf_y":3.600631,"gm":0.127907,"gm_d":0.080492,"kf_r":0.964139,"ocf_r":-0.793754,"debt":0.457508,"kf_ttm":726158090.41,"eq_ok":true,"kf_ok":true,"mcap":19715144326.0,"kf_pe":27.15,"pe_p":0.0341,"pb":4.56,"pb_p":0.5995,"roe":0.167957,"div":null,"fcf":-0.008258},{"code":"301308","name":"江波龙","ind":"芯片半导体","sub":"存储","is_bank":false,"per":"2026Q3","red":true,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=-15.9%（<70%，关注回款与存货）"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：营收+131.4%、归母+1909.7%、扣非+2868.0%、现金流-346.6%"},{"level":"amber","tag":"跨期骤变","detail":"2025Q2按利润÷每股收益反推的股本偏离中位数超过8%"},{"level":"red","tag":"存货压库过重","detail":"2026Q3 存货/年化营收=55.1%（>45%，存储/芯片周期高位警惕跌价减值风险）"},{"level":"amber","tag":"扩产吞钱偏重","detail":"CapEx/OCF=—，自由现金流=-52.21亿（重资产扩产或备货期现金流承压）"},{"level":"blue","tag":"芯片库存周期(盯存储价/稼动率)","detail":"半导体兼具强库存周期与成长属性，须同步跟踪存储合约价、晶圆与封测稼动率"}],"rev_y":1.3137,"np_y":19.096821,"kf_y":28.679538,"gm":0.535521,"gm_d":0.382666,"kf_r":0.992188,"ocf_r":-0.158782,"debt":0.451448,"kf_ttm":15020184351.47,"eq_ok":true,"kf_ok":true,"mcap":77231669783.98,"kf_pe":5.142,"pe_p":0.0032,"pb":2.477,"pb_p":0.0019,"roe":0.481788,"div":null,"fcf":-0.067601},{"code":"002156","name":"通富微电","ind":"芯片半导体","sub":"高端封测","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"盈利纯度偏离","detail":"2026Q3 扣非/归母=45.0%（偏离80%~120%，非经常性损益影响大）"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：归母+255.7%、扣非+77.1%"},{"level":"amber","tag":"扩产吞钱偏重","detail":"CapEx/OCF=135.5%，自由现金流=-24.99亿（重资产扩产或备货期现金流承压）"},{"level":"blue","tag":"芯片库存周期(盯存储价/稼动率)","detail":"半导体兼具强库存周期与成长属性，须同步跟踪存储合约价、晶圆与封测稼动率"}],"rev_y":0.237068,"np_y":2.556813,"kf_y":0.770987,"gm":0.158894,"gm_d":0.006331,"kf_r":0.450186,"ocf_r":1.812269,"debt":0.609718,"kf_ttm":1440408142.05,"eq_ok":true,"kf_ok":true,"mcap":60500560919.76,"kf_pe":42.002,"pe_p":0.0066,"pb":2.712,"pb_p":0.6045,"roe":0.064575,"div":null,"fcf":-0.041306},{"code":"300308","name":"中际旭创","ind":"光模块与PCB","sub":"光模块/光器件","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=36.0%（<70%，关注回款与存货）"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：营收+178.1%、归母+211.8%、扣非+212.1%"},{"level":"amber","tag":"扩产转固压力","detail":"2026Q3 在建工程/固定资产=44.1%（>30%，高速扩产待转固，关注未来折旧爬坡）"},{"level":"blue","tag":"AI算力周期(盯北美云厂CapEx)","detail":"高度依赖北美云厂AI资本开支与800G/1.6T迭代节奏，警惕景气顶点低PE估值陷阱"}],"rev_y":1.781348,"np_y":2.11808,"kf_y":2.121204,"gm":0.463947,"gm_d":0.056536,"kf_r":0.994232,"ocf_r":0.360125,"debt":0.2346,"kf_ttm":25736023781.28,"eq_ok":true,"kf_ok":true,"mcap":427627477088.62,"kf_pe":16.616,"pe_p":0.0107,"pb":4.532,"pb_p":0.2709,"roe":0.272734,"div":null,"fcf":0.007351},{"code":"300502","name":"新易盛","ind":"光模块与PCB","sub":"光模块/光器件","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=12.9%（<70%，关注回款与存货）"},{"level":"amber","tag":"单季现金流为负","detail":"2026Q3 单季经营现金流=-1.52亿"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：营收+93.0%、归母+79.7%、扣非+76.8%、现金流-68.4%"},{"level":"amber","tag":"跨期骤变","detail":"2024Y按利润÷每股收益反推的股本偏离中位数超过8%；2025Q1按利润÷每股收益反推的股本偏离中位数超过8%；2026Q2按利润÷每股收益反推的股本偏离中位数超过8%；2026Q3按利润÷每股收益反推的股本偏离中位数超过8%"},{"level":"amber","tag":"存货占比偏高","detail":"2026Q3 存货/年化营收=41.0%（>30%，光芯片高备货防大客户砍单跌价）"},{"level":"blue","tag":"AI算力周期(盯北美云厂CapEx)","detail":"高度依赖北美云厂AI资本开支与800G/1.6T迭代节奏，警惕景气顶点低PE估值陷阱"}],"rev_y":0.929736,"np_y":0.797402,"kf_y":0.767949,"gm":0.476946,"gm_d":0.004476,"kf_r":0.979613,"ocf_r":0.128771,"debt":0.369035,"kf_ttm":14346432640.04,"eq_ok":true,"kf_ok":true,"mcap":214371119321.2,"kf_pe":14.942,"pe_p":0.0751,"pb":7.668,"pb_p":0.4046,"roe":0.513149,"div":null,"fcf":0.010756},{"code":"300394","name":"天孚通信","ind":"光模块与PCB","sub":"光模块/光器件","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：现金流-61.8%"},{"level":"amber","tag":"跨期骤变","detail":"2024Y按利润÷每股收益反推的股本偏离中位数超过8%；2025Q1按利润÷每股收益反推的股本偏离中位数超过8%；2026Q2按利润÷每股收益反推的股本偏离中位数超过8%；2026Q3按利润÷每股收益反推的股本偏离中位数超过8%"},{"level":"amber","tag":"应收压款偏高","detail":"2026Q3 应收账款/年化营收=30.7%（>28%，关注海外云厂大客户账期）"},{"level":"blue","tag":"AI算力周期(盯北美云厂CapEx)","detail":"高度依赖北美云厂AI资本开支与800G/1.6T迭代节奏，警惕景气顶点低PE估值陷阱"}],"rev_y":0.212509,"np_y":0.421811,"kf_y":0.442558,"gm":0.625614,"gm_d":0.10694,"kf_r":0.991058,"ocf_r":0.701646,"debt":0.201154,"kf_ttm":2609915236.51,"eq_ok":true,"kf_ok":true,"mcap":137914480871.01,"kf_pe":52.843,"pe_p":0.4517,"pb":20.96,"pb_p":0.7399,"roe":0.396656,"div":null,"fcf":-0.007962},{"code":"002475","name":"立讯精密","ind":"服务器与精密制造","sub":"AI整机/精密制造","is_bank":false,"per":"2026Q3","red":true,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"盈利纯度偏离","detail":"2026Q3 扣非/归母=79.5%（偏离80%~120%，非经常性损益影响大）"},{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=-49.3%（<70%，关注回款与存货）"},{"level":"amber","tag":"单季现金流为负","detail":"2026Q3 单季经营现金流=-39.89亿"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：现金流-285.0%"},{"level":"red","tag":"垫资现金流恶化","detail":"2026Q3 净现比=-49.3%（<30%）且自由现金流=-121.27亿，整机/物料垫资失血风险"},{"level":"amber","tag":"有息负债率偏高","detail":"2026Q3 有息负债/总资产=35.4%（>25%，垫资扩张推高带息杠杆）"},{"level":"blue","tag":"硬件制造(盯出货/汇率/大客户)","detail":"薄毛利大盘制造对AI服务器出货节奏、核心大客户份额及美元汇率高度敏感"}],"rev_y":0.290144,"np_y":0.133587,"kf_y":0.087203,"gm":0.119075,"gm_d":-0.002409,"kf_r":0.794527,"ocf_r":-0.492792,"debt":0.656439,"kf_ttm":15000949881.18,"eq_ok":true,"kf_ok":true,"mcap":379148782165.84,"kf_pe":25.275,"pe_p":0.1974,"pb":3.161,"pb_p":0.0537,"roe":0.124517,"div":null,"fcf":-0.031985},{"code":"601088","name":"中国神华","ind":"红利现金牛","sub":"周期红利","is_bank":false,"per":"2026Q3","red":true,"amb":true,"blu":true,"bval":true,"flags":[{"level":"amber","tag":"跨期骤变","detail":"2026Q3按利润÷每股收益反推的股本偏离中位数超过8%"},{"level":"red","tag":"FCF分红覆盖<1x","detail":"近四季自由现金流覆盖倍数=0.85x（FCF回报3.26% < 股息率3.83%，疑似吃老本或借债分红（注：含同一控制并购跨口径混拼与增发股本稀释影响，详见原件））"},{"level":"amber","tag":"CapEx吞噬偏高","detail":"资本开支占经营现金流=63.5%（>60%，再投资吞钱偏重，挤占分红现金池）"},{"level":"blue","tag":"PE5年分位偏高","detail":"PE-TTM处近5年100%分位（>80%，筹码偏贵提醒）"},{"level":"blue","tag":"周期红利(盯煤价)","detail":"强煤炭周期底色：高景气低PE/高股息可能对应周期高位，须同步盯煤价与长协比例"},{"level":"blue","tag":"并购重述口径提示","detail":"2026年同一控制下并表收购11家标的，跨重述边界表观增速与TTM(含FCF覆盖)存在新旧口径混拼，须对照原件重述可比增速"}],"rev_y":0.388832,"np_y":0.137022,"kf_y":0.106036,"gm":0.349872,"gm_d":-0.010577,"kf_r":0.964079,"ocf_r":2.087697,"debt":0.408294,"kf_ttm":52693000000.0,"eq_ok":true,"kf_ok":true,"mcap":1147769136616.96,"kf_pe":21.782,"pe_p":0.9975,"pb":2.582,"pb_p":0.9983,"roe":0.118526,"div":0.038293,"fcf":0.032618},{"code":"600941","name":"中国移动","ind":"红利现金牛","sub":"公用类债","is_bank":false,"per":"2026Q3","red":false,"amb":false,"blu":true,"bval":true,"flags":[{"level":"blue","tag":"PE5年分位偏高","detail":"PE-TTM处近5年99%分位（>80%，筹码偏贵提醒）"}],"rev_y":-0.01812,"np_y":-0.079723,"kf_y":-0.081232,"gm":0.290968,"gm_d":-0.019923,"kf_r":0.926554,"ocf_r":1.744821,"debt":0.337473,"kf_ttm":119261000000.0,"eq_ok":true,"kf_ok":true,"mcap":2312306176111.28,"kf_pe":19.389,"pe_p":0.986,"pb":1.656,"pb_p":0.6612,"roe":0.085431,"div":0.044158,"fcf":0.04934},{"code":"000333","name":"美的集团","ind":"红利现金牛","sub":"消费现金牛","is_bank":false,"per":"2026Q3","red":true,"amb":true,"blu":true,"bval":true,"flags":[{"level":"amber","tag":"盈利纯度偏离","detail":"2026Q3 扣非/归母=69.5%（偏离80%~120%，非经常性损益影响大；当期归母同比+9.3%但扣非-22.5%，请回原件核查外汇套保等会计错配）"},{"level":"red","tag":"FCF分红覆盖<1x","detail":"近四季自由现金流覆盖倍数=0.84x（FCF回报3.82% < 股息率4.57%，疑似吃老本或借债分红）"},{"level":"red","tag":"扣非连降超10%","detail":"连续两期扣非净利同比跌幅超10%（-25.3% → -22.5%）（注：当期归母净利同比+9.3%，请回原件核查外汇套保等会计错配，勿误杀）"},{"level":"blue","tag":"PE5年分位偏高","detail":"PE-TTM处近5年87%分位（基于东财表观PE 14.8x）（>80%，筹码偏贵提醒）"}],"rev_y":0.011866,"np_y":0.092652,"kf_y":-0.224881,"gm":0.254647,"gm_d":-0.004093,"kf_r":0.695473,"ocf_r":0.970865,"debt":0.624224,"kf_ttm":32915123000.0,"eq_ok":true,"kf_ok":true,"mcap":704217022397.2,"kf_pe":21.395,"pe_p":0.8745,"pb":3.166,"pb_p":0.9273,"roe":0.147259,"div":0.045686,"fcf":0.038239},{"code":"601899","name":"紫金矿业","ind":"有色金属","sub":"铜多金属","is_bank":false,"per":"2026Q3","red":false,"amb":false,"blu":true,"bval":false,"flags":[{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：归母+51.9%、扣非+63.6%、现金流+61.7%"},{"level":"blue","tag":"强周期资源(盯金属价/勿低PE抄底)","detail":"有色盈利高度随铜/金/稀土现货价波动，低PE往往对应周期景气顶点，严禁按低PE抄底"}],"rev_y":0.11508,"np_y":0.519286,"kf_y":0.636328,"gm":0.384357,"gm_d":0.135013,"kf_r":0.970739,"ocf_r":1.465021,"debt":0.499041,"kf_ttm":72439266775.0,"eq_ok":true,"kf_ok":true,"mcap":719416342419.05,"kf_pe":9.931,"pe_p":0.0462,"pb":3.449,"pb_p":0.5004,"roe":0.340933,"div":null,"fcf":null},{"code":"600489","name":"中金黄金","ind":"有色金属","sub":"黄金","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=23.7%（<70%，关注回款与存货）"},{"level":"amber","tag":"单季现金流为负","detail":"2026Q3 单季经营现金流=-2.93亿"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：归母+54.6%"},{"level":"amber","tag":"在建工程偏高","detail":"2026Q3 在建工程/固定资产=50.6%（>30%，大型矿山待投产与转固折旧压力）"},{"level":"blue","tag":"强周期资源(盯金属价/勿低PE抄底)","detail":"有色盈利高度随铜/金/稀土现货价波动，低PE往往对应周期景气顶点，严禁按低PE抄底"}],"rev_y":0.233736,"np_y":0.546431,"kf_y":0.345691,"gm":0.191836,"gm_d":0.017438,"kf_r":0.996669,"ocf_r":0.236969,"debt":0.442273,"kf_ttm":7228162453.6,"eq_ok":true,"kf_ok":true,"mcap":96946251280.0,"kf_pe":13.412,"pe_p":0.0339,"pb":2.863,"pb_p":0.7473,"roe":0.213496,"div":null,"fcf":0.047085},{"code":"002050","name":"三花智控","ind":"人形机器人","sub":"执行器总成","is_bank":false,"per":"2026Q3","red":false,"amb":false,"blu":true,"bval":false,"flags":[{"level":"blue","tag":"人形机器人(防张冠李戴/盯定点)","detail":"当前报表底盘仍以汽零/热管理/工控/齿轮等既有主业为主，严防把送样叙事误当并表收入，须盯主业现金流兜底与头部定点量产"}],"rev_y":0.051778,"np_y":-0.053992,"kf_y":0.026769,"gm":0.283362,"gm_d":0.002525,"kf_r":1.032111,"ocf_r":1.222243,"debt":0.35294,"kf_ttm":4040853861.98,"eq_ok":true,"kf_ok":true,"mcap":147047421953.25,"kf_pe":36.39,"pe_p":0.5425,"pb":4.486,"pb_p":0.1808,"roe":0.123285,"div":null,"fcf":0.018932},{"code":"601689","name":"拓普集团","ind":"人形机器人","sub":"执行器总成","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"增收不增利","detail":"2026Q3 营收同比+8.1%，但扣非同比-16.8%"},{"level":"blue","tag":"人形机器人(防张冠李戴/盯定点)","detail":"当前报表底盘仍以汽零/热管理/工控/齿轮等既有主业为主，严防把送样叙事误当并表收入，须盯主业现金流兜底与头部定点量产"}],"rev_y":0.08061,"np_y":-0.154834,"kf_y":-0.168378,"gm":0.185453,"gm_d":-0.006594,"kf_r":0.90886,"ocf_r":1.790798,"debt":0.430948,"kf_ttm":2305227403.31,"eq_ok":true,"kf_ok":true,"mcap":89029316763.4,"kf_pe":38.621,"pe_p":0.4261,"pb":3.598,"pb_p":0.1503,"roe":0.093169,"div":null,"fcf":0.014105},{"code":"300124","name":"汇川技术","ind":"人形机器人","sub":"工控驱控","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=20.4%（<70%，关注回款与存货）"},{"level":"amber","tag":"单季现金流为负","detail":"2026Q3 单季经营现金流=-10.80亿"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：现金流-77.2%"},{"level":"blue","tag":"人形机器人(防张冠李戴/盯定点)","detail":"当前报表底盘仍以汽零/热管理/工控/齿轮等既有主业为主，严防把送样叙事误当并表收入，须盯主业现金流兜底与头部定点量产"}],"rev_y":0.198771,"np_y":0.033934,"kf_y":0.004969,"gm":0.282414,"gm_d":-0.010274,"kf_r":0.888355,"ocf_r":0.203588,"debt":0.476043,"kf_ttm":4969824209.45,"eq_ok":true,"kf_ok":true,"mcap":158633801586.0,"kf_pe":31.919,"pe_p":0.1197,"pb":4.123,"pb_p":0.0595,"roe":0.129177,"div":null,"fcf":0.00187},{"code":"603728","name":"鸣志电器","ind":"人形机器人","sub":"灵巧手电机","is_bank":false,"per":"2026Q3","red":false,"amb":false,"blu":true,"bval":true,"flags":[{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：归母+101.0%、扣非+110.3%"},{"level":"blue","tag":"高估值透支提醒","detail":"扣非PE-TTM=256.1x（>60x，远期机器人题材高预期定价，警惕量产不及预期杀估值）"},{"level":"blue","tag":"人形机器人(防张冠李戴/盯定点)","detail":"当前报表底盘仍以汽零/热管理/工控/齿轮等既有主业为主，严防把送样叙事误当并表收入，须盯主业现金流兜底与头部定点量产"}],"rev_y":0.213955,"np_y":1.010489,"kf_y":1.10258,"gm":0.381274,"gm_d":0.021381,"kf_r":0.925067,"ocf_r":1.38284,"debt":0.397276,"kf_ttm":101557637.55,"eq_ok":true,"kf_ok":true,"mcap":26008414425.0,"kf_pe":256.095,"pe_p":0.6292,"pb":8.602,"pb_p":0.659,"roe":0.033589,"div":null,"fcf":-0.002687},{"code":"600183","name":"生益科技","ind":"新材料","sub":"电子布/覆铜板","is_bank":false,"per":"2026Q3","red":false,"amb":false,"blu":true,"bval":false,"flags":[{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：营收+61.1%、归母+175.4%、扣非+168.1%、现金流+91.0%"},{"level":"blue","tag":"周期材料(盯产能/报价)","detail":"玻纤/高端电子布属重资本周期材料，景气高位易引发行业扩产，须盯产能投放与产品报价"}],"rev_y":0.610956,"np_y":1.753556,"kf_y":1.68104,"gm":0.353618,"gm_d":0.086251,"kf_r":0.948285,"ocf_r":0.90164,"debt":0.473652,"kf_ttm":7174918555.46,"eq_ok":true,"kf_ok":true,"mcap":136777196657.7,"kf_pe":19.063,"pe_p":0.1536,"pb":5.688,"pb_p":0.7102,"roe":0.298375,"div":null,"fcf":0.032848},{"code":"002080","name":"中材科技","ind":"新材料","sub":"玻纤复材","is_bank":false,"per":"2026Q3","red":true,"amb":false,"blu":true,"bval":false,"flags":[{"level":"red","tag":"扩产失血(CapEx>OCF)","detail":"CapEx/OCF=103%（>100%）且自由现金流=-1.16亿，重资本扩张期现金流承压"},{"level":"blue","tag":"周期材料(盯产能/报价)","detail":"玻纤/高端电子布属重资本周期材料，景气高位易引发行业扩产，须盯产能投放与产品报价"}],"rev_y":0.182825,"np_y":0.290606,"kf_y":0.442372,"gm":0.216974,"gm_d":0.020224,"kf_r":0.904219,"ocf_r":1.038918,"debt":0.531994,"kf_ttm":1812670824.46,"eq_ok":true,"kf_ok":true,"mcap":51758756527.0,"kf_pe":28.554,"pe_p":0.6474,"pb":2.019,"pb_p":0.4203,"roe":0.070708,"div":null,"fcf":-0.002246},{"code":"600309","name":"万华化学","ind":"新材料","sub":"化工新材料","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：归母+71.0%、扣非+68.4%"},{"level":"amber","tag":"有息负债率偏高","detail":"2026Q3 有息负债/总资产=37.9%（>30%，扩产期带息杠杆偏重）"},{"level":"blue","tag":"周期材料(盯产能/报价)","detail":"玻纤/高端电子布属重资本周期材料，景气高位易引发行业扩产，须盯产能投放与产品报价"}],"rev_y":0.28872,"np_y":0.709892,"kf_y":0.683638,"gm":0.164814,"gm_d":0.030379,"kf_r":0.978566,"ocf_r":1.33605,"debt":0.633777,"kf_ttm":18365290102.74,"eq_ok":true,"kf_ok":true,"mcap":218945185522.44,"kf_pe":11.922,"pe_p":0.0818,"pb":1.882,"pb_p":0.1115,"roe":0.157904,"div":null,"fcf":0.073933},{"code":"300274","name":"阳光电源","ind":"新能源","sub":"光储逆变器","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=55.3%（<70%，关注回款与存货）"},{"level":"amber","tag":"单季现金流为负","detail":"2026Q3 单季经营现金流=-0.88亿"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：现金流-63.2%"},{"level":"amber","tag":"存货占比偏高","detail":"2026Q3 存货/年化营收=62.9%（>25%，警惕原材料波动与渠道压货风险）"},{"level":"blue","tag":"新能源(盯锂价/装机/出海)","detail":"新能源龙头须同步跟踪锂价/排产、动力+储能+整车/电网出货及海外政策"}],"rev_y":-0.26414,"np_y":-0.444582,"kf_y":-0.480392,"gm":0.335437,"gm_d":-0.013341,"kf_r":0.904394,"ocf_r":0.55275,"debt":0.616361,"kf_ttm":7311323448.2,"eq_ok":true,"kf_ok":true,"mcap":131980639251.84,"kf_pe":18.052,"pe_p":0.3212,"pb":2.669,"pb_p":0.0025,"roe":0.147869,"div":null,"fcf":0.05808},{"code":"300014","name":"亿纬锂能","ind":"新能源","sub":"动力/储能电池","is_bank":false,"per":"2026Q3","red":true,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"盈利纯度偏离","detail":"2026Q3 扣非/归母=78.2%（偏离80%~120%，非经常性损益影响大）"},{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=32.4%（<70%，关注回款与存货）"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：营收+63.1%、归母+86.1%、扣非+111.4%、现金流-65.4%"},{"level":"red","tag":"FCF转负","detail":"FCF-TTM=-69.20亿（警惕重回无序扩产烧钱周期）"},{"level":"blue","tag":"新能源(盯锂价/装机/出海)","detail":"新能源龙头须同步跟踪锂价/排产、动力+储能+整车/电网出货及海外政策"}],"rev_y":0.630833,"np_y":0.861077,"kf_y":1.113841,"gm":0.144534,"gm_d":-0.015015,"kf_r":0.781515,"ocf_r":0.324043,"debt":0.66122,"kf_ttm":5253638379.96,"eq_ok":true,"kf_ok":true,"mcap":91488511878.4,"kf_pe":17.414,"pe_p":0.0165,"pb":1.782,"pb_p":0.0182,"roe":0.102349,"div":null,"fcf":-0.075642},{"code":"002594","name":"比亚迪","ind":"新能源","sub":"新能源整车","is_bank":false,"per":"2026Q3","red":true,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"跨期骤变","detail":"2025Q1按利润÷每股收益反推的股本偏离中位数超过8%"},{"level":"red","tag":"FCF转负","detail":"FCF-TTM=-564.94亿（警惕重回无序扩产烧钱周期）"},{"level":"amber","tag":"存货占比偏高","detail":"2026Q3 存货/年化营收=29.3%（>25%，警惕原材料波动与渠道压货风险）"},{"level":"blue","tag":"新能源(盯锂价/装机/出海)","detail":"新能源龙头须同步跟踪锂价/排产、动力+储能+整车/电网出货及海外政策"}],"rev_y":6.7e-05,"np_y":-0.042352,"kf_y":0.025051,"gm":0.185192,"gm_d":0.006457,"kf_r":0.939978,"ocf_r":2.437665,"debt":0.7062,"kf_ttm":29959004000.0,"eq_ok":true,"kf_ok":true,"mcap":716520556633.35,"kf_pe":23.917,"pe_p":0.2097,"pb":2.878,"pb_p":0.0239,"roe":0.112605,"div":null,"fcf":-0.078845},{"code":"002028","name":"思源电气","ind":"新能源","sub":"电网设备","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=40.9%（<70%，关注回款与存货）"},{"level":"blue","tag":"变动>50%重点核对","detail":"2026Q3 同比大幅变动：现金流+127.9%"},{"level":"amber","tag":"存货占比偏高","detail":"2026Q3 存货/年化营收=27.2%（>25%，警惕原材料波动与渠道压货风险）"},{"level":"blue","tag":"新能源(盯锂价/装机/出海)","detail":"新能源龙头须同步跟踪锂价/排产、动力+储能+整车/电网出货及海外政策"}],"rev_y":0.284588,"np_y":0.09662,"kf_y":0.136889,"gm":0.306239,"gm_d":-0.016965,"kf_r":0.963163,"ocf_r":0.409236,"debt":0.482318,"kf_ttm":3230250724.07,"eq_ok":true,"kf_ok":true,"mcap":83457772244.0,"kf_pe":25.836,"pe_p":0.1107,"pb":4.751,"pb_p":0.6367,"roe":0.183881,"div":null,"fcf":null},{"code":"603893","name":"瑞芯微","ind":"芯片半导体","sub":"端侧AIoT芯片","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=66.2%（<70%，关注回款与存货）"},{"level":"amber","tag":"存货占比偏高","detail":"2026Q3 存货/年化营收=31.8%（30%~45%，关注主动备货与下游去库节奏）"},{"level":"blue","tag":"芯片库存周期(盯存储价/稼动率)","detail":"半导体兼具强库存周期与成长属性，须同步跟踪存储合约价、晶圆与封测稼动率"}],"rev_y":null,"np_y":null,"kf_y":null,"gm":0.463652,"gm_d":null,"kf_r":0.976503,"ocf_r":0.662247,"debt":0.164643,"kf_ttm":1008919084.65,"eq_ok":true,"kf_ok":null,"mcap":93549511912.5,"kf_pe":92.723,"pe_p":0.1107,"pb":17.106,"pb_p":0.7845,"roe":0.184491,"div":null,"fcf":null},{"code":"300458","name":"全志科技","ind":"芯片半导体","sub":"端侧AIoT芯片","is_bank":false,"per":"2026Q3","red":false,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=32.5%（<70%，关注回款与存货）"},{"level":"amber","tag":"单季现金流为负","detail":"2026Q3 单季经营现金流=-0.11亿"},{"level":"amber","tag":"原件待核对","detail":"未找到：营业成本、负债合计"},{"level":"amber","tag":"跨期骤变","detail":"2025Y按利润÷每股收益反推的股本偏离中位数超过8%；2026Q1按利润÷每股收益反推的股本偏离中位数超过8%"},{"level":"amber","tag":"存货占比偏高","detail":"2026Q3 存货/年化营收=44.2%（30%~45%，关注主动备货与下游去库节奏）"},{"level":"blue","tag":"芯片库存周期(盯存储价/稼动率)","detail":"半导体兼具强库存周期与成长属性，须同步跟踪存储合约价、晶圆与封测稼动率"}],"rev_y":null,"np_y":null,"kf_y":null,"gm":null,"gm_d":null,"kf_r":0.940878,"ocf_r":0.325168,"debt":null,"kf_ttm":231231623.33,"eq_ok":true,"kf_ok":null,"mcap":25561697026.52,"kf_pe":110.546,"pe_p":0.1724,"pb":6.967,"pb_p":0.5384,"roe":0.063024,"div":null,"fcf":null},{"code":"603236","name":"移远通信","ind":"服务器与精密制造","sub":"端侧AI模组","is_bank":false,"per":"2026Q3","red":true,"amb":true,"blu":true,"bval":false,"flags":[{"level":"red","tag":"权益勾稽异常","detail":"某期归母净资产大于(资产总计-负债合计)，请回原件核对"},{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=-153.7%（<70%，关注回款与存货）"},{"level":"amber","tag":"单季现金流为负","detail":"2026Q3 单季经营现金流=-14.85亿"},{"level":"amber","tag":"跨期骤变","detail":"2025Y按利润÷每股收益反推的股本偏离中位数超过8%；2026Q1按利润÷每股收益反推的股本偏离中位数超过8%"},{"level":"red","tag":"垫资现金流恶化","detail":"2026Q3 净现比=-153.7%（<30%）且自由现金流=-23.50亿，整机/物料垫资失血风险"},{"level":"amber","tag":"存货占比偏高","detail":"2026Q3 存货/年化营收=32.5%（>25%，GPU/核心物料天量备货垫资）"},{"level":"blue","tag":"硬件制造(盯出货/汇率/大客户)","detail":"薄毛利大盘制造对AI服务器出货节奏、核心大客户份额及美元汇率高度敏感"}],"rev_y":null,"np_y":null,"kf_y":null,"gm":0.207234,"gm_d":null,"kf_r":1.004371,"ocf_r":-1.537426,"debt":0.668911,"kf_ttm":808070704.32,"eq_ok":false,"kf_ok":null,"mcap":28737891927.68,"kf_pe":35.564,"pe_p":0.0107,"pb":3.633,"pb_p":0.3295,"roe":0.10215,"div":null,"fcf":null},{"code":"002241","name":"歌尔股份","ind":"服务器与精密制造","sub":"AI眼镜/智能硬件","is_bank":false,"per":"2026Q3","red":true,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=-100.7%（<70%，关注回款与存货）"},{"level":"amber","tag":"单季现金流为负","detail":"2026Q3 单季经营现金流=-23.93亿"},{"level":"red","tag":"垫资现金流恶化","detail":"2026Q3 净现比=-100.7%（<30%）且自由现金流=-91.86亿，整机/物料垫资失血风险"},{"level":"blue","tag":"硬件制造(盯出货/汇率/大客户)","detail":"薄毛利大盘制造对AI服务器出货节奏、核心大客户份额及美元汇率高度敏感"}],"rev_y":null,"np_y":null,"kf_y":null,"gm":0.136797,"gm_d":null,"kf_r":0.806647,"ocf_r":-1.007237,"debt":0.624172,"kf_ttm":1479790943.48,"eq_ok":true,"kf_ok":null,"mcap":77634146435.25,"kf_pe":52.463,"pe_p":0.147,"pb":1.961,"pb_p":0.1577,"roe":0.037371,"div":null,"fcf":null},{"code":"002881","name":"美格智能","ind":"服务器与精密制造","sub":"端侧AI模组","is_bank":false,"per":"2026Q3","red":true,"amb":true,"blu":true,"bval":false,"flags":[{"level":"amber","tag":"净现比偏低","detail":"2026Q3 经营现金流/归母净利=-113.1%（<70%，关注回款与存货）"},{"level":"red","tag":"垫资现金流恶化","detail":"2026Q3 净现比=-113.1%（<30%）且自由现金流=-2.52亿，整机/物料垫资失血风险"},{"level":"amber","tag":"存货占比偏高","detail":"2026Q3 存货/年化营收=37.9%（>25%，GPU/核心物料天量备货垫资）"},{"level":"blue","tag":"硬件制造(盯出货/汇率/大客户)","detail":"薄毛利大盘制造对AI服务器出货节奏、核心大客户份额及美元汇率高度敏感"}],"rev_y":null,"np_y":null,"kf_y":null,"gm":0.178978,"gm_d":null,"kf_r":1.004239,"ocf_r":-1.130588,"debt":0.440443,"kf_ttm":127271634.6,"eq_ok":true,"kf_ok":null,"mcap":11410238124.0,"kf_pe":89.653,"pe_p":0.1255,"pb":3.983,"pb_p":0.1437,"roe":0.044428,"div":null,"fcf":null}]};
+const esc = s => String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fPct = (v,d=1) => v==null||isNaN(v) ? '-' : (v*100).toFixed(d)+'%';
+const fSigned = (v,d=1) => v==null||isNaN(v) ? '-' : (v>=0?'+':'')+(v*100).toFixed(d)+'%';
+const fNum = (v,d=1) => v==null||isNaN(v) ? '-' : Number(v).toFixed(d);
+const fYi = v => v==null||isNaN(v) ? '-' : (v/1e8).toFixed(1)+'亿';
+const ud = v => v==null||isNaN(v)||v===0 ? '' : (v>0 ? 'up' : 'dn');
+
+let hlQ = '', hlLv = 'ALL', hlInd = 'ALL', hlSort = 'risk';
+const inds = ['ALL', ...Array.from(new Set(HDATA.comps.map(x=>x.ind).filter(Boolean)))];
+document.getElementById('hl-ind-pills').innerHTML = inds.map(c=>
+  `<button type="button" class="pill ${c==='ALL'?'on':''}" data-ind="${esc(c)}">${c==='ALL'?'全部行业':esc(c)}</button>`
+).join('');
+
+window.setHealthLv = function(lv){
+  hlLv = lv;
+  document.querySelectorAll('#hl-lv-pills .pill').forEach(b=>b.classList.toggle('on', b.dataset.lv===lv));
+  renderHealthList();
+};
+
+function renderHealthList(){
+  let list = HDATA.comps.filter(x=>{
+    if(hlLv==='RED' && !x.red) return false;
+    if(hlLv==='AMB' && (x.red || !x.amb)) return false;
+    if(hlLv==='BVAL' && !x.bval) return false;
+    if(hlLv==='OK' && (x.red || x.amb)) return false;
+    if(hlInd!=='ALL' && x.ind!==hlInd) return false;
+    if(hlQ){
+      const hay = (x.code+' '+x.name+' '+x.ind+' '+x.sub).toLowerCase();
+      if(!hay.includes(hlQ)) return false;
+    }
+    return true;
+  });
+  const rank = x => x.red ? 0 : (x.amb ? 1 : (x.bval ? 2 : 3));
+  const sorters = {
+    risk:(a,b)=>rank(a)-rank(b) || (b.kf_y??-9)-(a.kf_y??-9),
+    kf_desc:(a,b)=>(b.kf_y??-99)-(a.kf_y??-99),
+    pe_asc:(a,b)=>((a.kf_pe&&a.kf_pe>0)?a.kf_pe:9999)-((b.kf_pe&&b.kf_pe>0)?b.kf_pe:9999),
+    roe_desc:(a,b)=>(b.roe??-9)-(a.roe??-9),
+    div_desc:(a,b)=>(b.div??-9)-(a.div??-9),
+  };
+  list.sort(sorters[hlSort]||sorters.risk);
+  document.getElementById('hl-cnt').textContent = `显示 ${list.length} / ${HDATA.comps.length} 家`;
+  if(!list.length){
+    document.getElementById('hl-list').innerHTML = '<div class="empty-box">当前筛选条件下暂无匹配公司</div>';
+    return;
+  }
+  document.getElementById('hl-list').innerHTML = list.map(x=>{
+    const lamps = [
+      x.red ? '<span class="badge b-red">🔴 红线</span>' : '',
+      x.amb ? '<span class="badge b-amber">🟨 提醒</span>' : '',
+      x.bval ? '<span class="badge b-blue">🔵 估值</span>' : '',
+      (!x.red && !x.amb) ? '<span class="badge b-bull">✅ 正常</span>' : ''
+    ].filter(Boolean).join(' ');
+    const flagsHtml = x.flags.length ? `<div class="flag-list">${x.flags.map(fl=>{
+      const c = fl.level==='red'?'red':(fl.level==='amber'?'amber':'blue');
+      return `<div class="flag-row ${c}"><b>${esc(fl.tag)}</b>${esc(fl.detail)}</div>`;
+    }).join('')}</div>` : '<div style="font-size:12px;color:var(--bull)">✅ 暂无红黄蓝异常标记。</div>';
+    const chk = (x.eq_ok && x.kf_ok) ? '✅ 勾稽通过' : '⚠ 待核对';
+
+    return `<div class="acc-item ${x.red?'is-bad':''}">
+      <button type="button" class="acc-head" onclick="this.parentElement.classList.toggle('open')">
+        <div class="acc-r1">
+          <div class="acc-name">${esc(x.name)} <span class="acc-code">${esc(x.code)}</span></div>
+          <div class="acc-right">${lamps}<span class="acc-chev">▼</span></div>
+        </div>
+        <div class="acc-r2">
+          <span>${esc(x.per)} · ${esc(x.ind)}</span>
+          <span class="num">扣非 <b class="${ud(x.kf_y)}">${fSigned(x.kf_y,1)}</b> · PE <b>${fNum(x.kf_pe,1)}</b></span>
+        </div>
+      </button>
+      <div class="acc-body">
+        <div class="sec-lbl">排雷与重点核对信号 <small class="muted">${chk}</small></div>
+        ${flagsHtml}
+        <div class="sec-lbl">最新财报核心指标（${esc(x.per)}）</div>
+        <div class="kpi-grid cols3">
+          <div class="kpi"><div class="kpi-l">营收同比</div><div class="kpi-v num ${ud(x.rev_y)}">${fSigned(x.rev_y,1)}</div></div>
+          <div class="kpi"><div class="kpi-l">归母同比</div><div class="kpi-v num ${ud(x.np_y)}">${fSigned(x.np_y,1)}</div></div>
+          <div class="kpi"><div class="kpi-l">扣非同比</div><div class="kpi-v num ${ud(x.kf_y)}">${fSigned(x.kf_y,1)}</div></div>
+          <div class="kpi"><div class="kpi-l">毛利率</div><div class="kpi-v num">${fPct(x.gm,1)}</div><div class="kpi-s">同比 ${fSigned(x.gm_d,1)}</div></div>
+          <div class="kpi"><div class="kpi-l">净现比 OCF</div><div class="kpi-v num">${fPct(x.ocf_r,0)}</div><div class="kpi-s">扣非占比 ${fPct(x.kf_r,0)}</div></div>
+          <div class="kpi"><div class="kpi-l">负债率 / TTM</div><div class="kpi-v num">${fPct(x.debt,1)}</div><div class="kpi-s">扣非 ${fYi(x.kf_ttm)}</div></div>
+        </div>
+        <div class="sec-lbl">估值锚与股东回报</div>
+        <div class="kpi-grid cols3">
+          <div class="kpi"><div class="kpi-l">扣非 PE</div><div class="kpi-v num">${fNum(x.kf_pe,1)}</div><div class="kpi-s">5年分位 ${x.pe_p!=null?Math.round(x.pe_p*100)+'%':'-'}</div></div>
+          <div class="kpi"><div class="kpi-l">PB / ROE</div><div class="kpi-v num">${fNum(x.pb,2)}</div><div class="kpi-s">ROE ${fPct(x.roe,1)}</div></div>
+          <div class="kpi"><div class="kpi-l">股息 / 市值</div><div class="kpi-v num">${fPct(x.div,2)}</div><div class="kpi-s">${fYi(x.mcap)}</div></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('hl-search').addEventListener('input', e=>{ hlQ=e.target.value.trim().toLowerCase(); renderHealthList(); });
+document.getElementById('hl-sort').addEventListener('change', e=>{ hlSort=e.target.value; renderHealthList(); });
+document.querySelectorAll('#hl-lv-pills .pill').forEach(b=>b.addEventListener('click',()=>setHealthLv(b.dataset.lv)));
+document.querySelectorAll('#hl-ind-pills .pill').forEach(b=>b.addEventListener('click',()=>{
+  hlInd=b.dataset.ind;
+  document.querySelectorAll('#hl-ind-pills .pill').forEach(x=>x.classList.toggle('on',x===b));
+  renderHealthList();
+}));
+renderHealthList();
+</script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="投研看板">
+<title>股票投研 · 移动看板</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f2f4f8;--card:#ffffff;--card2:#f8fafc;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;
+  --accent:#2563eb;--accent-bg:rgba(37,99,235,.10);
+  --up:#dc2626;--up-bg:#fef2f2;--dn:#16a34a;--dn-bg:#f0fdf4;
+  --bull:#0f766e;--bull-bg:#f0fdfa;--bull-bd:#5eead4;
+  --red:#b91c1c;--red-bg:#fef2f2;--red-bd:#fca5a5;
+  --amber:#b45309;--amber-bg:#fffbeb;--amber-bd:#fcd34d;
+  --blue:#1d4ed8;--blue-bg:#eff6ff;--blue-bd:#93c5fd;
+  --shadow:0 1px 4px rgba(15,23,42,.06);
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0b0f17;--card:#141b26;--card2:#1a2332;--ink:#f1f5f9;--muted:#94a3b8;--line:#263244;
+    --accent:#60a5fa;--accent-bg:rgba(96,165,250,.16);
+    --up:#f87171;--up-bg:rgba(248,113,113,.14);--dn:#4ade80;--dn-bg:rgba(74,222,128,.14);
+    --bull:#2dd4bf;--bull-bg:rgba(45,212,191,.13);--bull-bd:rgba(45,212,191,.35);
+    --red:#fca5a5;--red-bg:rgba(248,113,113,.14);--red-bd:rgba(248,113,113,.35);
+    --amber:#fcd34d;--amber-bg:rgba(251,191,36,.14);--amber-bd:rgba(251,191,36,.35);
+    --blue:#93c5fd;--blue-bg:rgba(96,165,250,.14);--blue-bd:rgba(96,165,250,.35);
+    --shadow:0 2px 8px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.45;overflow-x:hidden;max-width:100vw}
+body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+.num{font-variant-numeric:tabular-nums}
+.up{color:var(--up)!important}.dn{color:var(--dn)!important}.muted{color:var(--muted)!important}
+
+/* 顶部 App 标题栏 */
+.topbar{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--card) 92%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.topbar-in{max-width:680px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.topbar h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.topbar-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.priv-pill{font-size:11px;padding:3px 8px;border-radius:99px;background:var(--card2);
+  color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+
+.page-wrap{max-width:680px;margin:0 auto;padding:12px 12px 16px}
+
+/* 卡片 */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:13px 14px;margin-bottom:11px;box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.card-h h2{margin:0;font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
+.card-h small{font-size:11.5px;color:var(--muted);font-weight:500}
+
+/* 分段切换控件 */
+.seg-wrap{position:sticky;top:calc(54px + env(safe-area-inset-top));z-index:50;
+  background:var(--bg);padding:4px 0 10px;margin:0 -2px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--card2);
+  border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg-btn{appearance:none;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:600;
+  padding:8px 4px;border-radius:9px;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap}
+.seg-btn.on{background:var(--card);color:var(--accent);box-shadow:0 1px 4px rgba(15,23,42,.10)}
+
+/* 搜索框与横向滚动筛选胶囊 */
+.search-row{display:flex;gap:8px;margin-bottom:8px}
+.search-in{flex:1;min-width:0;appearance:none;border:1px solid var(--line);border-radius:10px;
+  background:var(--card);color:var(--ink);padding:9px 12px;font-size:14px;outline:none}
+.search-in:focus{border-color:var(--accent)}
+.sort-sel{appearance:none;border:1px solid var(--line);border-radius:10px;background:var(--card);
+  color:var(--ink);padding:8px 10px;font-size:12.5px;font-weight:600;max-width:128px}
+.pills{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;margin-bottom:6px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:0 0 auto;appearance:none;border:1px solid var(--line);background:var(--card);color:var(--muted);
+  border-radius:99px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.pill.bull.on{background:#0f766e;border-color:#0f766e}
+.pill.red.on{background:#dc2626;border-color:#dc2626}
+.pill.amber.on{background:#d97706;border-color:#d97706}
+
+/* 徽章与节气胶囊 */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:99px;
+  font-size:11px;font-weight:700;white-space:nowrap;line-height:1.4}
+.b-bull{background:var(--bull-bg);color:var(--bull);border:1px solid var(--bull-bd)}
+.b-red{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd)}
+.b-amber{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-bd)}
+.b-blue{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bd)}
+.b-muted{background:var(--card2);color:var(--muted);border:1px solid var(--line);font-weight:600}
+.jq-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:7px;
+  font-size:11.5px;font-weight:700;white-space:nowrap}
+
+/* 2列/3列竖屏指标宫格 */
+.kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kpi-grid.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpi{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.kpi-l{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-v{font-size:15px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-s{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 手风琴展开卡片列表 */
+.acc-list{display:flex;flex-direction:column;gap:9px}
+.acc-item{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  overflow:hidden;box-shadow:var(--shadow)}
+.acc-item.is-bull{border-color:var(--bull-bd);box-shadow:0 0 0 1px var(--bull-bd)}
+.acc-item.is-bad{border-color:var(--red-bd)}
+.acc-head{width:100%;appearance:none;border:0;background:transparent;color:inherit;text-align:left;
+  padding:12px 13px;cursor:pointer;display:block}
+.acc-r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.acc-name{font-size:15px;font-weight:700;display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
+.acc-code{font-size:11.5px;color:var(--muted);font-weight:500}
+.acc-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.acc-chg{font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.acc-r2{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;
+  font-size:12px;color:var(--muted);flex-wrap:wrap}
+.acc-chev{font-size:11px;color:var(--muted);transition:transform .18s}
+.acc-item.open .acc-chev{transform:rotate(180deg)}
+.acc-body{display:none;padding:0 13px 13px;border-top:1px dashed var(--line)}
+.acc-item.open .acc-body{display:block;padding-top:11px}
+
+/* 细分块标题 */
+.sec-lbl{font-size:11.5px;font-weight:700;color:var(--muted);margin:10px 0 6px;
+  display:flex;align-items:center;justify-content:space-between}
+.sec-lbl:first-child{margin-top:0}
+
+/* 进度条与堆叠条 */
+.bar-track{height:8px;border-radius:99px;background:var(--line);overflow:hidden;display:flex;margin-top:5px}
+.bar-fill{height:100%}
+.legend-row{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11.5px;color:var(--muted);margin-top:6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:0}
+
+/* 告警列表 */
+.flag-list{display:flex;flex-direction:column;gap:6px}
+.flag-row{padding:8px 10px;border-radius:9px;font-size:12px;line-height:1.5;border:1px solid var(--line)}
+.flag-row.red{background:var(--red-bg);border-color:var(--red-bd);color:var(--red)}
+.flag-row.amber{background:var(--amber-bg);border-color:var(--amber-bd);color:var(--amber)}
+.flag-row.blue{background:var(--blue-bg);border-color:var(--blue-bd);color:var(--blue)}
+.flag-row b{display:inline-block;margin-right:4px}
+
+/* 提醒条 */
+.alert-box{border-radius:12px;padding:11px 12px;border:1px solid var(--line);background:var(--card2);margin-bottom:10px}
+.alert-box.is-bull{background:var(--bull-bg);border-color:var(--bull-bd)}
+.alert-box.is-bad{background:var(--red-bg);border-color:var(--red-bd)}
+.alert-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  padding-bottom:7px;margin-bottom:7px;border-bottom:1px dashed var(--line)}
+.alert-chips{display:flex;flex-wrap:wrap;gap:6px}
+.achip{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:99px;
+  font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.achip.bull{background:var(--bull-bg);border-color:var(--bull-bd);color:var(--bull)}
+.achip.bad{background:var(--red-bg);border-color:var(--red-bd);color:var(--red)}
+
+/* SVG 图表容器 */
+.svg-card{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.svg-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12px}
+.svg-wrap svg{display:block;width:100%;height:auto}
+.mini-tabs{display:inline-flex;gap:4px}
+.mini-tab{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:7px;
+  padding:3px 8px;font-size:11.5px;font-weight:600;cursor:pointer}
+.mini-tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* 底部固定 App 导航栏 */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:80;
+  background:color-mix(in srgb,var(--card) 95%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-top:1px solid var(--line);padding:5px 8px calc(6px + env(safe-area-inset-bottom))}
+.bnav-in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.bnav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  text-decoration:none;color:var(--muted);font-size:11px;font-weight:600;padding:4px 0;border-radius:10px}
+.bnav a .ic{font-size:18px;line-height:1.1}
+.bnav a.on{color:var(--accent);background:var(--accent-bg)}
+
+.empty-box{text-align:center;padding:28px 12px;color:var(--muted);font-size:13px}
+.count-bar{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin:2px 2px 8px}
+.disclaimer{font-size:11px;color:var(--muted);text-align:center;line-height:1.6;margin-top:14px;padding:0 6px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div>
+      <h1>股票投研 · 移动看板</h1>
+      <div class="topbar-sub">最近发布：2027-01-01 15:51 · 原生竖屏 App 版</div>
+    </div>
+    <span class="priv-pill">公开脱敏版</span>
+  </div>
+</header>
+<main class="page-wrap">
+
+<div class="card">
+  <div class="card-h">
+    <h2>今日市场脉搏</h2>
+    <span class="badge b-red">🔴 逆风 · 年季双破</span>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-l">今日共振 / 跨档</div><div class="kpi-v num">19 项</div><div class="kpi-s">指数共振 1 只</div></div>
+    <div class="kpi"><div class="kpi-l">中国 10Y 国债</div><div class="kpi-v num">1.56%</div><div class="kpi-s">5年分位 1.8%</div></div>
+    <div class="kpi"><div class="kpi-l">财报红线 / 提醒</div><div class="kpi-v num">16 / 33</div><div class="kpi-s">覆盖 58 家公司</div></div>
+    <div class="kpi"><div class="kpi-l">隐私保护状态</div><div class="kpi-v" style="color:var(--bull);font-size:13.5px">✅ 零持仓脱敏</div><div class="kpi-s">纯公开行情与指标</div></div>
+  </div>
+</div>
+<a href="./stock.html" class="card" style="display:block;text-decoration:none;color:inherit">
+  <div class="card-h" style="margin-bottom:6px">
+    <span class="badge b-blue">股市 · 原生移动版</span>
+    <span style="font-size:12.5px;font-weight:700;color:var(--accent)">打开 →</span>
+  </div>
+  <div style="font-size:16.5px;font-weight:750;margin-bottom:5px">📈 股市行情与趋势</div>
+  <div style="font-size:12.5px;color:var(--muted);line-height:1.5;margin-bottom:10px">市场天气灯、指数共振常驻提醒、10只核心指数与 56 只自选股竖屏卡片流</div>
+  <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);padding-top:8px;border-top:1px dashed var(--line)">
+    <span>今日提醒 19 项</span><span>体积 73.3 KB</span>
+  </div>
+</a>
+<a href="./bond.html" class="card" style="display:block;text-decoration:none;color:inherit">
+  <div class="card-h" style="margin-bottom:6px">
+    <span class="badge b-blue">债市 · 脱敏观察版</span>
+    <span style="font-size:12.5px;font-weight:700;color:var(--accent)">打开 →</span>
+  </div>
+  <div style="font-size:16.5px;font-weight:750;margin-bottom:5px">🛡️ 债市温度与债基</div>
+  <div style="font-size:12.5px;color:var(--muted);line-height:1.5;margin-bottom:10px">10Y国债原生SVG走势、国债期限结构与 15 只纯债基季报穿透（零个人持仓）</div>
+  <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);padding-top:8px;border-top:1px dashed var(--line)">
+    <span>10Y国债 1.56%</span><span>体积 58.1 KB</span>
+  </div>
+</a>
+<a href="./health.html" class="card" style="display:block;text-decoration:none;color:inherit">
+  <div class="card-h" style="margin-bottom:6px">
+    <span class="badge b-blue">财报 · 基本面排雷</span>
+    <span style="font-size:12.5px;font-weight:700;color:var(--accent)">打开 →</span>
+  </div>
+  <div style="font-size:16.5px;font-weight:750;margin-bottom:5px">🩺 企业财报体检</div>
+  <div style="font-size:12.5px;color:var(--muted);line-height:1.5;margin-bottom:10px">覆盖 58 家公司：红黄蓝排雷、扣非 TTM、现金流质量与 5 年估值分位</div>
+  <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);padding-top:8px;border-top:1px dashed var(--line)">
+    <span>红线 16 · 提醒 33</span><span>体积 77.2 KB</span>
+  </div>
+</a>
+
+<p class="disclaimer">公开市场数据与模型客观展示，不含个人账户与资金数据，不构成任何投资建议。</p>
+</main>
+<nav class="bnav" aria-label="主导航"><div class="bnav-in"><a href="./index.html" class="on"><span class="ic">🏠</span><span>首页</span></a><a href="./stock.html" class=""><span class="ic">📈</span><span>股市</span></a><a href="./bond.html" class=""><span class="ic">🛡️</span><span>债市</span></a><a href="./health.html" class=""><span class="ic">🩺</span><span>体检</span></a></div></nav>
+<script></script>
+</body>
+</html>
